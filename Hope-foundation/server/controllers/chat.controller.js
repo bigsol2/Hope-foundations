@@ -1,7 +1,11 @@
 /* ============================================================
    controllers/chat.controller.js
-   Live chat: 24-hour expiry (no deletion — threads are closed
-   but never removed; messages remain readable by admin forever)
+   Live chat with STRICT once-only bot flow per thread:
+   1. "Hi, I'm Tom, how can I help you?"           (on thread start)
+   2. "Would you like to talk to a live agent?"    (after 1st user msg)
+   3. "An agent will be with you shortly."         (after user says yes)
+   After step 3 the bot sends NOTHING again on that thread.
+   24h expiry — expired threads are closed, never deleted.
    ============================================================ */
 
 const { run, get, all } = require('../database');
@@ -12,12 +16,7 @@ const adminAlert = require('../services/adminAlert.service');
 const AGENT_NAME = 'Tom';
 const CHAT_EXPIRY_HOURS = 24;
 
-function looksLikeYes(text) {
-  return /\b(yes|yeah|yep|sure|ok|okay|please|agent|live\s*agent|human|talk|speak|connect|representative|someone)\b/i.test(text || '');
-}
-
-/* Auto-close any open thread whose last update is older than 24 hours.
-   IMPORTANT: nothing is deleted — only status changes to 'closed'. */
+/* ---------- Close expired threads (24h) — never deletes anything ---------- */
 function closeExpiredThreads() {
   try {
     run(
@@ -30,6 +29,28 @@ function closeExpiredThreads() {
   } catch (_) {}
 }
 
+/* ---------- Yes-detection ---------- */
+function looksLikeYes(text) {
+  return /\b(yes|yeah|yep|sure|ok|okay|please|agent|live\s*agent|human|talk|speak|connect|representative|someone)\b/i.test(text || '');
+}
+
+/* ---------- Bot state helpers ----------
+   These read the exact bot messages already stored on the thread
+   so the flow is guaranteed once-only. */
+function hasBotAskedAgent(threadId) {
+  return !!get(
+    "SELECT 1 FROM chat_messages WHERE thread_id = ? AND sender = 'adam' AND body = 'Would you like to talk to a live agent?' LIMIT 1",
+    [threadId]
+  );
+}
+function hasBotSaidShortly(threadId) {
+  return !!get(
+    "SELECT 1 FROM chat_messages WHERE thread_id = ? AND sender = 'adam' AND body = 'An agent will be with you shortly.' LIMIT 1",
+    [threadId]
+  );
+}
+
+/* ---------- Start a new chat thread ---------- */
 function startThread(req, res, next) {
   try {
     closeExpiredThreads();
@@ -44,9 +65,9 @@ function startThread(req, res, next) {
     );
     const threadId = r.lastInsertRowid;
 
-    const welcome = "Hi, I'm Tom, how can I help you?";
+    /* First bot message — greeting (once) */
     run('INSERT INTO chat_messages (thread_id, sender, sender_name, body) VALUES (?, ?, ?, ?)',
-      [threadId, 'adam', AGENT_NAME, welcome]);
+      [threadId, 'adam', AGENT_NAME, "Hi, I'm Tom, how can I help you?"]);
 
     auditService.log(req, 'chat.start', 'chat_thread', threadId, { visitor_name, visitor_email });
     adminAlert.alert('New live chat started',
@@ -56,6 +77,7 @@ function startThread(req, res, next) {
   } catch (err) { next(err); }
 }
 
+/* ---------- User sends a message ---------- */
 function postMessage(req, res, next) {
   try {
     closeExpiredThreads();
@@ -72,38 +94,59 @@ function postMessage(req, res, next) {
       return res.status(410).json({ message: 'This chat session has ended. Please start a new chat.' });
     }
 
+    /* Save the user's message */
     run('INSERT INTO chat_messages (thread_id, sender, sender_name, body) VALUES (?, ?, ?, ?)',
       [threadId, 'user', thread.visitor_name || 'Guest', body]);
     run("UPDATE chat_threads SET updated_at = datetime('now') WHERE id = ?", [threadId]);
 
+    /* ---- Bot logic: strictly once per thread ---- */
     if (thread.status !== 'with_agent') {
-      const userCount = get("SELECT COUNT(*) AS c FROM chat_messages WHERE thread_id = ? AND sender = 'user'", [threadId]).c;
-      const botCount  = get("SELECT COUNT(*) AS c FROM chat_messages WHERE thread_id = ? AND sender = 'adam'", [threadId]).c;
 
-      if (userCount === 1 && botCount === 1) {
+      const askedAgent   = hasBotAskedAgent(threadId);
+      const saidShortly  = hasBotSaidShortly(threadId);
+
+      /* If we already said "shortly" — bot stays completely silent forever */
+      if (saidShortly) {
+        /* Only notify admin if a live agent is not in the thread yet */
+        adminAlert.alert('New chat message (waiting for agent)',
+          `Thread #${threadId}\nFrom: ${thread.visitor_name || 'Guest'}\n\n${body}`);
+        return res.json({ message: 'sent' });
+      }
+
+      /* If we haven't asked yet — ask exactly once */
+      if (!askedAgent) {
         run('INSERT INTO chat_messages (thread_id, sender, sender_name, body) VALUES (?, ?, ?, ?)',
           [threadId, 'adam', AGENT_NAME, 'Would you like to talk to a live agent?']);
-      } else if (userCount >= 2 && botCount === 2 && looksLikeYes(body)) {
+        /* Also alert admin in case they want to jump in early */
+        adminAlert.alert('New chat message',
+          `Thread #${threadId}\nFrom: ${thread.visitor_name || 'Guest'}\n\n${body}`);
+        return res.json({ message: 'sent' });
+      }
+
+      /* We have asked but not said "shortly" yet → if user says yes, say shortly (once) */
+      if (askedAgent && !saidShortly && looksLikeYes(body)) {
         run('INSERT INTO chat_messages (thread_id, sender, sender_name, body) VALUES (?, ?, ?, ?)',
           [threadId, 'adam', AGENT_NAME, 'An agent will be with you shortly.']);
         adminAlert.alert('Chat: user requested live agent',
           `Thread #${threadId}\nFrom: ${thread.visitor_name || 'Guest'}\n\n"${body}"`);
-      } else if (userCount >= 2 && botCount === 2 && !looksLikeYes(body)) {
-        run('INSERT INTO chat_messages (thread_id, sender, sender_name, body) VALUES (?, ?, ?, ?)',
-          [threadId, 'adam', AGENT_NAME, 'Would you like to talk to a live agent?']);
-      } else if (botCount < 2) {
-        run('INSERT INTO chat_messages (thread_id, sender, sender_name, body) VALUES (?, ?, ?, ?)',
-          [threadId, 'adam', AGENT_NAME, 'An agent will be with you shortly.']);
-        adminAlert.alert('Chat: new message', `Thread #${threadId}\nFrom: ${thread.visitor_name || 'Guest'}\n\n${body}`);
+        return res.json({ message: 'sent' });
       }
+
+      /* If we have asked and user did NOT say yes → bot stays silent.
+         Admin still gets the alert so they can join. */
+      adminAlert.alert('New chat message',
+        `Thread #${threadId}\nFrom: ${thread.visitor_name || 'Guest'}\n\n${body}`);
     } else {
-      adminAlert.alert('New chat message', `Thread #${threadId}\nFrom: ${thread.visitor_name || 'Guest'}\n\n${body}`);
+      /* A live agent is already in the thread → just alert admin */
+      adminAlert.alert('New chat message',
+        `Thread #${threadId}\nFrom: ${thread.visitor_name || 'Guest'}\n\n${body}`);
     }
 
     res.json({ message: 'sent' });
   } catch (err) { next(err); }
 }
 
+/* ---------- Get a thread (with hours-left calculation) ---------- */
 function getThread(req, res, next) {
   try {
     closeExpiredThreads();
@@ -116,7 +159,6 @@ function getThread(req, res, next) {
       [threadId]
     );
 
-    /* Compute how many hours remain before the thread expires */
     let hoursLeft = 0;
     try {
       const updated = new Date(thread.updated_at).getTime();
@@ -133,6 +175,7 @@ function getThread(req, res, next) {
   } catch (err) { next(err); }
 }
 
+/* ---------- Admin: list threads (never loses any) ---------- */
 function adminListThreads(req, res, next) {
   try {
     closeExpiredThreads();
@@ -147,6 +190,7 @@ function adminListThreads(req, res, next) {
   } catch (err) { next(err); }
 }
 
+/* ---------- Admin: get one thread ---------- */
 function adminGetThread(req, res, next) {
   try {
     const threadId = parseInt(req.params.threadId, 10);
@@ -161,6 +205,7 @@ function adminGetThread(req, res, next) {
   } catch (err) { next(err); }
 }
 
+/* ---------- Admin: join as live agent (displays as "Live agent joined") ---------- */
 function adminJoin(req, res, next) {
   try {
     const threadId = parseInt(req.params.threadId, 10);
@@ -178,6 +223,7 @@ function adminJoin(req, res, next) {
   } catch (err) { next(err); }
 }
 
+/* ---------- Admin: send reply (shows as Adam to the user) ---------- */
 function adminSendMessage(req, res, next) {
   try {
     const threadId = parseInt(req.params.threadId, 10);
@@ -193,6 +239,7 @@ function adminSendMessage(req, res, next) {
   } catch (err) { next(err); }
 }
 
+/* ---------- Admin: close a thread ---------- */
 function adminClose(req, res, next) {
   try {
     const threadId = parseInt(req.params.threadId, 10);
