@@ -1,16 +1,16 @@
 /* ============================================================
    routes/admin.routes.js
+   Accepts either a real admin session OR the 4-digit passcode
    ============================================================ */
 
 const express = require('express');
 const router = express.Router();
 const ctrl = require('../controllers/admin.controller');
 const chat = require('../controllers/chat.controller');
-const { requireAuth } = require('../middleware/auth');
-const { requireAdmin } = require('../middleware/role');
+const { allowPasscodeOrAdmin } = require('../middleware/adminPasscode');
 const { sanitizeBody } = require('../middleware/validate');
 
-router.use(requireAuth, requireAdmin);
+router.use(allowPasscodeOrAdmin);
 
 router.get('/stats', ctrl.stats);
 

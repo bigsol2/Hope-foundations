@@ -193,15 +193,8 @@
     </div>
   </div>
 
-  <script src="./js/utils.js"></script>
-  <script src="./js/main.js"></script>
-  <script src="./js/admin.js"></script>
-  <script src="./js/chat-widget.js"></script>
+  <!-- PASSCODE GATE RUNS FIRST — sets flag + passcode BEFORE admin.js loads -->
   <script>
-    /* ============================================================
-       PASSCODE GATE — unlocks the dashboard permanently for this
-       browser session, so admin.js does not redirect away.
-       ============================================================ */
     (function passcodeGate() {
       const EXPECTED = '1999';
       const gate = document.getElementById('passGate');
@@ -211,23 +204,29 @@
       const adminContent = document.getElementById('adminContent');
       if (adminContent) adminContent.style.visibility = 'hidden';
 
-      /* If already unlocked in this tab session, skip the gate */
+      /* Already unlocked this session? */
       try {
-        if (sessionStorage.getItem('hof_admin_unlocked') === '1') {
+        const saved = sessionStorage.getItem('hof_admin_passcode');
+        if (saved === EXPECTED) {
           window.__hofAdminUnlocked = true;
+          window.__hofAdminPasscode = saved;
           gate.style.display = 'none';
           if (adminContent) adminContent.style.visibility = 'visible';
-          document.dispatchEvent(new Event('hof-admin-unlocked'));
           return;
         }
       } catch (_) {}
 
+      /* Block scripts that depend on admin passcode until unlocked */
+      window.__hofAdminUnlocked = false;
+
       function unlock() {
-        try { sessionStorage.setItem('hof_admin_unlocked', '1'); } catch (_) {}
+        try { sessionStorage.setItem('hof_admin_passcode', EXPECTED); } catch (_) {}
         window.__hofAdminUnlocked = true;
+        window.__hofAdminPasscode = EXPECTED;
         if (adminContent) adminContent.style.visibility = 'visible';
         gate.classList.add('is-hidden');
         setTimeout(() => { gate.style.display = 'none'; }, 600);
+        /* Tell admin.js to load data now */
         document.dispatchEvent(new Event('hof-admin-unlocked'));
       }
       function fail(text) { msg.textContent = text; msg.style.color = '#A4262C'; input.value = ''; input.focus(); }
@@ -238,7 +237,7 @@
           msg.textContent = 'Access granted. Loading dashboard…';
           msg.style.color = '#0E7C5A';
           btn.disabled = true;
-          setTimeout(unlock, 400);
+          setTimeout(unlock, 300);
         } else {
           fail('Incorrect passcode. Please try again.');
         }
@@ -249,5 +248,11 @@
       input.focus();
     })();
   </script>
+
+  <!-- NOW load the rest of the page scripts -->
+  <script src="./js/utils.js"></script>
+  <script src="./js/main.js"></script>
+  <script src="./js/admin.js"></script>
+  <script src="./js/chat-widget.js"></script>
 </body>
 </html>

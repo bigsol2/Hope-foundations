@@ -9,6 +9,12 @@ const API = {
       headers: { 'Accept': 'application/json' },
       ...options
     };
+    /* If the admin passcode is unlocked, send it on every request */
+    try {
+      const pass = window.__hofAdminPasscode || sessionStorage.getItem('hof_admin_passcode');
+      if (pass) opts.headers['x-admin-passcode'] = pass;
+    } catch (_) {}
+
     if (opts.body && !(opts.body instanceof FormData)) {
       opts.headers['Content-Type'] = 'application/json';
     }
@@ -54,9 +60,7 @@ function showToast(message, type = 'info', duration = 4000) {
   if (type === 'success') toast.classList.add('toast--success');
   if (type === 'error')   toast.classList.add('toast--error');
   toast.textContent = message;
-
   requestAnimationFrame(() => toast.classList.add('is-visible'));
-
   clearTimeout(toast._timer);
   toast._timer = setTimeout(() => { toast.classList.remove('is-visible'); }, duration);
 }
@@ -71,51 +75,23 @@ function setMessage(el, text, type = 'info') {
   el.style.fontWeight = '600';
 }
 
-function markInvalid(input, invalid) {
-  if (!input) return;
-  input.classList.toggle('is-invalid', !!invalid);
-}
-
-function clearFormErrors(form) {
-  form.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
-}
-
+function markInvalid(input, invalid) { if (!input) return; input.classList.toggle('is-invalid', !!invalid); }
+function clearFormErrors(form) { form.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid')); }
 function validateRequired(form) {
   let ok = true;
   form.querySelectorAll('[required]').forEach(el => {
     const empty = (el.type === 'checkbox') ? !el.checked : !el.value.trim();
-    if (empty) { markInvalid(el, true); ok = false; }
-    else       { markInvalid(el, false); }
+    if (empty) { markInvalid(el, true); ok = false; } else { markInvalid(el, false); }
   });
   return ok;
 }
 
 function esc(str) {
   if (str === null || str === undefined) return '';
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
-
-function fmtDate(iso) {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  if (isNaN(d)) return '—';
-  return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
-}
-
-function fmtDateTime(iso) {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  if (isNaN(d)) return '—';
-  return d.toLocaleString(undefined, {
-    year: 'numeric', month: 'short', day: 'numeric',
-    hour: '2-digit', minute: '2-digit'
-  });
-}
+function fmtDate(iso) { if (!iso) return '—'; const d = new Date(iso); if (isNaN(d)) return '—'; return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }); }
+function fmtDateTime(iso) { if (!iso) return '—'; const d = new Date(iso); if (isNaN(d)) return '—'; return d.toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); }
 
 function statusBadge(status) {
   const map = {
