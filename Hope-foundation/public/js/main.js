@@ -1,5 +1,5 @@
 /* ============================================================
-   main.js — 1s loader + black live chat (24h sessions)
+   main.js — 1s loader + black live chat (arrow send, fits screen)
              + notification bell + live pop-ups
              + 3-tap Live Chat → admin (asks passcode 1999)
    ============================================================ */
@@ -128,7 +128,7 @@ window.hofLiveToast = function (title, body, kind) {
   setTimeout(attach, 500);
 })();
 
-/* ---- BLACK LIVE CHAT (24h expiry) + 3-TAP ADMIN ---- */
+/* ---- BLACK LIVE CHAT (arrow send, fits screen, 24h expiry) ---- */
 (function buildLiveChat() {
   if (window.__hofChatBuilt) return;
   window.__hofChatBuilt = true;
@@ -140,42 +140,130 @@ window.hofLiveToast = function (title, body, kind) {
     #hof-chat-btn:hover { transform: scale(1.06); box-shadow: 0 12px 30px rgba(0,0,0,0.65); }
     #hof-chat-btn .hof-chat-dot { position: absolute; top: 6px; right: 6px; width: 10px; height: 10px; background: #0E7C5A; border-radius: 50%; border: 2px solid #C8A95E; }
 
-    #hof-chat-panel { position: fixed; right: 16px; bottom: 80px; z-index: 2147483000; width: 320px; max-width: calc(100vw - 24px); height: 420px; max-height: 65vh; background: #000; border: 1px solid #C8A95E; border-radius: 16px; overflow: hidden; box-shadow: 0 18px 46px rgba(0,0,0,0.65); display: none; flex-direction: column; font-family: 'Inter', -apple-system, sans-serif; }
+    /* Fully black live chat panel, bounded to fit the screen */
+    #hof-chat-panel {
+      position: fixed;
+      right: 12px;
+      bottom: 78px;
+      z-index: 2147483000;
+      width: min(360px, calc(100vw - 24px));
+      height: min(500px, calc(100dvh - 110px));
+      max-height: calc(100dvh - 110px);
+      background: #000;
+      color: #E5E5E5;
+      border: 1px solid #C8A95E;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 18px 46px rgba(0,0,0,0.75);
+      display: none;
+      flex-direction: column;
+      font-family: 'Inter', -apple-system, sans-serif;
+    }
     #hof-chat-panel.is-open { display: flex; animation: hofFadeIn 200ms ease both; }
     @keyframes hofFadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 
-    .hof-chat-head { background: #000; color: #C8A95E; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #C8A95E; }
+    .hof-chat-head {
+      background: #000;
+      color: #C8A95E;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #C8A95E;
+      flex-shrink: 0;
+    }
     .hof-chat-head__title { font-family: 'Playfair Display', serif; font-size: 0.95rem; font-weight: 700; color: #C8A95E; }
     .hof-chat-head__sub { font-size: 0.6rem; color: #A88944; letter-spacing: 0.08em; text-transform: uppercase; }
     .hof-chat-close { color: #C8A95E; font-size: 1.3rem; line-height: 1; padding: 2px 6px; cursor: pointer; background: none; border: none; }
     .hof-chat-close:hover { color: #FDFBF7; }
 
-    .hof-chat-sessionbar { background: #0e0e0e; color: #C8A95E; font-size: 0.65rem; padding: 5px 12px; border-bottom: 1px solid #222; letter-spacing: 0.04em; display: flex; justify-content: space-between; }
+    .hof-chat-sessionbar { background: #0e0e0e; color: #C8A95E; font-size: 0.65rem; padding: 5px 12px; border-bottom: 1px solid #222; letter-spacing: 0.04em; display: flex; justify-content: space-between; flex-shrink: 0; }
     .hof-chat-sessionbar.is-expired { color: #A4262C; }
 
-    .hof-chat-body { flex: 1; overflow-y: auto; padding: 10px; background: #000; display: flex; flex-direction: column; gap: 8px; }
-    .hof-msg { max-width: 86%; padding: 8px 11px; border-radius: 12px; font-size: 0.78rem; line-height: 1.45; word-wrap: break-word; position: relative; }
-    .hof-msg--bot   { background: #1a1a1a; color: #E5E5E5; border: 1px solid #333; align-self: flex-start; border-bottom-left-radius: 4px; }
-    .hof-msg--user  { background: #C8A95E; color: #000; align-self: flex-end; border-bottom-right-radius: 4px; font-weight: 500; }
+    .hof-chat-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      background: #000;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 0;
+    }
+    .hof-msg {
+      max-width: 86%;
+      padding: 8px 11px;
+      border-radius: 12px;
+      font-size: 0.78rem;
+      line-height: 1.45;
+      word-wrap: break-word;
+      position: relative;
+    }
+    .hof-msg--bot   { background: #111; color: #E5E5E5; border: 1px solid #222; align-self: flex-start; border-bottom-left-radius: 4px; }
+    .hof-msg--user  { background: #C8A95E; color: #000; align-self: flex-end; border-bottom-right-radius: 4px; font-weight: 600; }
     .hof-msg--agent { background: linear-gradient(135deg,#C8A95E,#E3CB8A); color: #000; align-self: flex-start; border-bottom-left-radius: 4px; font-weight: 600; }
     .hof-msg__name { display: block; font-size: 0.58rem; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.85; margin-bottom: 2px; }
     .hof-msg__time { display: block; font-size: 0.52rem; opacity: 0.6; margin-top: 3px; text-align: right; }
     .hof-msg__system { align-self: center; background: rgba(200,169,94,0.18); color: #C8A95E; font-size: 0.65rem; padding: 3px 9px; border-radius: 999px; font-weight: 600; }
 
-    .hof-chat-typing { font-size: 0.65rem; color: #C8A95E; padding: 0 12px 4px; font-style: italic; display: none; background: #000; }
+    .hof-chat-typing { font-size: 0.65rem; color: #C8A95E; padding: 0 12px 4px; font-style: italic; display: none; background: #000; flex-shrink: 0; }
     .hof-chat-typing.is-on { display: block; }
 
-    .hof-chat-input { display: flex; gap: 6px; padding: 8px; border-top: 1px solid #333; background: #000; }
-    .hof-chat-input input { flex: 1; padding: 9px 11px; border: 1.5px solid #333; border-radius: 999px; font-size: 0.78rem; color: #FDFBF7; background: #111; outline: none; }
+    .hof-chat-input {
+      display: flex;
+      gap: 6px;
+      padding: 8px;
+      border-top: 1px solid #222;
+      background: #000;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .hof-chat-input input {
+      flex: 1;
+      min-width: 0;
+      padding: 9px 11px;
+      border: 1.5px solid #222;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      color: #FDFBF7;
+      background: #0a0a0a;
+      outline: none;
+    }
     .hof-chat-input input:focus { border-color: #C8A95E; box-shadow: 0 0 0 3px rgba(200,169,94,0.20); }
     .hof-chat-input input::placeholder { color: #777; }
     .hof-chat-input input:disabled { opacity: 0.55; }
-    .hof-chat-send { padding: 0 12px; border-radius: 999px; background: #C8A95E; color: #000; font-weight: 700; font-size: 0.76rem; cursor: pointer; border: none; }
-    .hof-chat-send:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    /* Arrow send button */
+    .hof-chat-send {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: #C8A95E;
+      color: #000;
+      font-weight: 700;
+      font-size: 1.05rem;
+      cursor: pointer;
+      border: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      line-height: 1;
+      flex-shrink: 0;
+      transition: transform 150ms ease, background 150ms ease;
+    }
+    .hof-chat-send:hover { background: #E3CB8A; transform: scale(1.05); }
+    .hof-chat-send:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
 
     @media (max-width: 480px) {
-      #hof-chat-panel { right: 8px; bottom: 74px; width: calc(100vw - 16px); height: 56vh; max-height: 56vh; }
-      #hof-chat-btn { right: 10px; bottom: 10px; width: 48px; height: 48px; font-size: 20px; }
+      #hof-chat-panel {
+        right: 8px;
+        bottom: 72px;
+        width: calc(100vw - 16px);
+        height: min(460px, calc(100dvh - 96px));
+        max-height: calc(100dvh - 96px);
+      }
+      #hof-chat-btn { right: 10px; bottom: 10px; width: 46px; height: 46px; font-size: 19px; }
     }
   `;
   document.head.appendChild(css);
@@ -200,7 +288,7 @@ window.hofLiveToast = function (title, body, kind) {
     <div class="hof-chat-typing" id="hof-chat-typing">Tom is typing…</div>
     <div class="hof-chat-input">
       <input type="text" id="hof-chat-input" placeholder="Type your message…" maxlength="1000">
-      <button class="hof-chat-send" id="hof-chat-send">Send</button>
+      <button class="hof-chat-send" id="hof-chat-send" aria-label="Send message">➤</button>
     </div>
   `;
 
@@ -371,7 +459,6 @@ window.hofLiveToast = function (title, body, kind) {
           await API.post(`/api/chat/thread/${threadId}/message`, { body: text });
         } catch (sendErr) {
           if (sendErr && sendErr.status === 410) {
-            /* Session expired → start a fresh one */
             addMsg({ sender: 'system', body: MSG_ENDED });
             await resetThread();
             const start = await API.post('/api/chat/start', {});
@@ -413,11 +500,7 @@ window.hofLiveToast = function (title, body, kind) {
       threadId = stored;
       try {
         const data = await API.get(`/api/chat/thread/${threadId}`);
-        if (data.thread && data.thread.status === 'closed') {
-          /* Expired → start a new session silently */
-          await resetThread();
-          return;
-        }
+        if (data.thread && data.thread.status === 'closed') { await resetThread(); return; }
         await loadThread();
         startPolling();
       } catch (_) {
