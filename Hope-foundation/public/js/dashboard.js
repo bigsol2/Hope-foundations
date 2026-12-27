@@ -1,5 +1,7 @@
 /* ============================================================
    dashboard.js — User dashboard: applications, notifications, profile
+   - Clickable stat cards
+   - Opens tab from bell click (#notifications)
    ============================================================ */
 
 let currentUser = null;
@@ -11,10 +13,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.querySelectorAll('.dash__nav a[data-tab]').forEach(a => {
     a.addEventListener('click', (e) => {
       e.preventDefault();
-      const tab = a.dataset.tab;
-      document.querySelectorAll('.dash__nav a').forEach(x => x.classList.remove('is-active'));
-      a.classList.add('is-active');
-      loadTab(tab);
+      switchTab(a.dataset.tab);
     });
   });
 
@@ -28,11 +27,25 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (title) title.textContent = `Welcome, ${currentUser.full_name || currentUser.email}`;
     if (sub)   sub.textContent   = 'Manage your applications below.';
 
-    await loadTab('overview');
+    let initialTab = 'overview';
+    try {
+      const fromStorage = sessionStorage.getItem('hof_open_tab');
+      if (fromStorage) { initialTab = fromStorage; sessionStorage.removeItem('hof_open_tab'); }
+      else if (window.location.hash && window.location.hash.includes('notifications')) initialTab = 'notifications';
+    } catch (_) {}
+
+    await switchTab(initialTab);
   } catch (_) {
     window.location.href = './login.html';
   }
 });
+
+async function switchTab(tab) {
+  document.querySelectorAll('.dash__nav a[data-tab]').forEach(x => {
+    x.classList.toggle('is-active', x.dataset.tab === tab);
+  });
+  await loadTab(tab);
+}
 
 async function loadTab(tab) {
   const box = document.getElementById('dashboardContent');
@@ -60,13 +73,30 @@ async function renderOverview(box) {
   const lApps = loans.applications   || [];
   const ns    = notifs.notifications || [];
   const unread = ns.filter(n => !n.is_read).length;
+  const approved = [...cApps, ...lApps].filter(a => a.status === 'approved' || a.status === 'disbursed').length;
 
   box.innerHTML = `
     <div class="stats">
-      <div class="stat"><div class="stat__label">Charity Applications</div><div class="stat__value">${cApps.length}</div><div class="stat__note">Total submitted</div></div>
-      <div class="stat"><div class="stat__label">Loan Applications</div><div class="stat__value">${lApps.length}</div><div class="stat__note">Total submitted</div></div>
-      <div class="stat"><div class="stat__label">Unread Notifications</div><div class="stat__value">${unread}</div><div class="stat__note">Awaiting your attention</div></div>
-      <div class="stat"><div class="stat__label">Approved</div><div class="stat__value">${[...cApps, ...lApps].filter(a => a.status === 'approved' || a.status === 'disbursed').length}</div><div class="stat__note">Across both programs</div></div>
+      <div class="stat" role="button" tabindex="0" data-goto="applications" style="cursor:pointer;">
+        <div class="stat__label">Charity Applications</div>
+        <div class="stat__value">${cApps.length}</div>
+        <div class="stat__note">Total submitted</div>
+      </div>
+      <div class="stat" role="button" tabindex="0" data-goto="applications" style="cursor:pointer;">
+        <div class="stat__label">Loan Applications</div>
+        <div class="stat__value">${lApps.length}</div>
+        <div class="stat__note">Total submitted</div>
+      </div>
+      <div class="stat" role="button" tabindex="0" data-goto="notifications" style="cursor:pointer;">
+        <div class="stat__label">Unread Notifications</div>
+        <div class="stat__value">${unread}</div>
+        <div class="stat__note">Awaiting your attention</div>
+      </div>
+      <div class="stat" role="button" tabindex="0" data-goto="applications" style="cursor:pointer;">
+        <div class="stat__label">Approved</div>
+        <div class="stat__value">${approved}</div>
+        <div class="stat__note">Across both programs</div>
+      </div>
     </div>
 
     <div class="panel">
@@ -78,6 +108,12 @@ async function renderOverview(box) {
         <a class="btn btn--outline" href="./contact.html">Contact Support</a>
       </div>
     </div>`;
+
+  /* Clickable stat cards */
+  box.querySelectorAll('.stat[data-goto]').forEach(card => {
+    card.addEventListener('click', () => switchTab(card.dataset.goto));
+    card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') switchTab(card.dataset.goto); });
+  });
 }
 
 async function renderApplications(box) {
@@ -139,6 +175,7 @@ async function renderNotifications(box) {
     </div>`;
 
   try { await API.post('/api/user/notifications/read-all', {}); } catch (_) {}
+  if (typeof paintBellBadge === 'function') paintBellBadge(0);
 }
 
 async function renderProfile(box) {

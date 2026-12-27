@@ -1,7 +1,6 @@
 /* ============================================================
-   main.js — 1s loader + floating live chat
-             + 3-tap Live Chat button → admin (asks passcode 1999)
-             + navbar, reveal, announcements, contact info
+   main.js — 1s loader + floating live chat + notification bell
+             + 3-tap Live Chat → admin (asks passcode 1999)
    ============================================================ */
 
 (function loadingScreen() {
@@ -38,7 +37,99 @@
   else document.addEventListener('DOMContentLoaded', attach);
 })();
 
-/* ---- FLOATING LIVE CHAT + 3-TAP ADMIN ACCESS ---- */
+/* ---- NOTIFICATION BELL (added to navbar on every page) ---- */
+(function notificationBell() {
+  if (window.__hofBellBuilt) return;
+  window.__hofBellBuilt = true;
+
+  const css = document.createElement('style');
+  css.textContent = `
+    #hof-bell-btn {
+      position: relative;
+      width: 40px; height: 40px; border-radius: 50%;
+      background: rgba(255,255,255,0.08);
+      color: #C8A95E;
+      border: 1px solid rgba(200,169,94,0.35);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 1.1rem; cursor: pointer;
+      transition: transform 150ms ease;
+      font-family: 'Inter', -apple-system, sans-serif;
+    }
+    #hof-bell-btn:hover { transform: scale(1.06); }
+    #hof-bell-badge {
+      position: absolute; top: -4px; right: -4px;
+      min-width: 18px; height: 18px; padding: 0 4px;
+      border-radius: 999px; background: #A4262C;
+      color: #fff; font-size: 0.65rem; font-weight: 700;
+      display: none; align-items: center; justify-content: center;
+      border: 2px solid var(--navy);
+    }
+  `;
+  document.head.appendChild(css);
+
+  const attach = () => {
+    const actions = document.querySelector('.navbar__actions');
+    if (!actions || document.getElementById('hof-bell-btn')) return;
+    const bell = document.createElement('button');
+    bell.id = 'hof-bell-btn';
+    bell.setAttribute('aria-label', 'Notifications');
+    bell.innerHTML = '🔔<span id="hof-bell-badge"></span>';
+    actions.insertBefore(bell, actions.firstChild);
+    bell.addEventListener('click', goToNotifications);
+    refreshBellBadge();
+    setInterval(refreshBellBadge, 20000);
+  };
+
+  async function goToNotifications() {
+    if (typeof API === 'undefined') return;
+    try {
+      const me = await API.get('/api/auth/me');
+      if (me && me.user) {
+        const isAdmin = me.user.role === 'admin' || me.user.role === 'superadmin';
+        if (isAdmin) {
+          window.location.href = './admin.html';
+        } else {
+          window.location.href = './dashboard.html#notifications';
+          try { sessionStorage.setItem('hof_open_tab', 'notifications'); } catch (_) {}
+        }
+        return;
+      }
+    } catch (_) {}
+    window.location.href = './login.html';
+  }
+
+  async function refreshBellBadge() {
+    if (typeof API === 'undefined') return;
+    try {
+      const me = await API.get('/api/auth/me');
+      if (!me || !me.user) return;
+      const isAdmin = me.user.role === 'admin' || me.user.role === 'superadmin';
+      let count = 0;
+      if (isAdmin) {
+        const [users, charity, loans, threads] = await Promise.all([
+          API.get('/api/admin/users').catch(() => ({ users: [] })),
+          API.get('/api/admin/charity-applications').catch(() => ({ applications: [] })),
+          API.get('/api/admin/loan-applications').catch(() => ({ applications: [] })),
+          API.get('/api/admin/chat/threads').catch(() => ({ threads: [] }))
+        ]);
+        count = (users.users || []).filter(u => u.role === 'user').length;
+        count += (charity.applications || []).filter(a => a.status === 'submitted').length;
+        count += (loans.applications || []).filter(a => a.status === 'received').length;
+        count += (threads.threads || []).filter(t => t.unread > 0).length;
+      } else {
+        const data = await API.get('/api/user/notifications').catch(() => ({ notifications: [] }));
+        count = (data.notifications || []).filter(n => !n.is_read).length;
+      }
+      paintBellBadge(count);
+    } catch (_) {}
+  }
+
+  if (document.body) attach();
+  else document.addEventListener('DOMContentLoaded', attach);
+  setTimeout(attach, 500);
+})();
+
+/* ---- FLOATING LIVE CHAT + 3-TAP ADMIN ---- */
 (function buildLiveChat() {
   if (window.__hofChatBuilt) return;
   window.__hofChatBuilt = true;
@@ -117,7 +208,6 @@
     function close() { panel.classList.remove('is-open'); }
     function toggle() { panel.classList.contains('is-open') ? close() : open(); }
 
-    /* 3-tap on the Live Chat button → admin.html (asks passcode 1999) */
     let chatBtnTaps = [];
     const CHAT_TAP_THRESHOLD = 1200;
     btn.addEventListener('click', (e) => {
@@ -131,7 +221,6 @@
         window.location.href = './admin.html';
         return;
       }
-      /* Normal behaviour: toggle chat panel (only on single/double tap) */
       toggle();
     });
 
