@@ -111,6 +111,7 @@
 </head>
 <body>
 
+  <!-- PASSCODE GATE -->
   <div id="passGate">
     <div class="pass-card">
       <svg class="pass-card__logo" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -197,6 +198,10 @@
   <script src="./js/admin.js"></script>
   <script src="./js/chat-widget.js"></script>
   <script>
+    /* ============================================================
+       PASSCODE GATE — unlocks the dashboard permanently for this
+       browser session, so admin.js does not redirect away.
+       ============================================================ */
     (function passcodeGate() {
       const EXPECTED = '1999';
       const gate = document.getElementById('passGate');
@@ -206,10 +211,24 @@
       const adminContent = document.getElementById('adminContent');
       if (adminContent) adminContent.style.visibility = 'hidden';
 
+      /* If already unlocked in this tab session, skip the gate */
+      try {
+        if (sessionStorage.getItem('hof_admin_unlocked') === '1') {
+          window.__hofAdminUnlocked = true;
+          gate.style.display = 'none';
+          if (adminContent) adminContent.style.visibility = 'visible';
+          document.dispatchEvent(new Event('hof-admin-unlocked'));
+          return;
+        }
+      } catch (_) {}
+
       function unlock() {
+        try { sessionStorage.setItem('hof_admin_unlocked', '1'); } catch (_) {}
+        window.__hofAdminUnlocked = true;
         if (adminContent) adminContent.style.visibility = 'visible';
         gate.classList.add('is-hidden');
         setTimeout(() => { gate.style.display = 'none'; }, 600);
+        document.dispatchEvent(new Event('hof-admin-unlocked'));
       }
       function fail(text) { msg.textContent = text; msg.style.color = '#A4262C'; input.value = ''; input.focus(); }
       function check() {
