@@ -47,18 +47,9 @@
     .trust-banner p:last-child { margin-bottom: 0; }
     .trust-banner strong { color: var(--navy); }
 
-    /* Membership cards */
     .mem-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 20px 0; }
-    .mem-card {
-      border-radius: 18px; padding: 24px 22px; position: relative; overflow: hidden;
-      box-shadow: 0 18px 44px rgba(11,31,58,0.15);
-      border: 2px solid var(--gold); color: #0B1F3A;
-      background: linear-gradient(135deg, #f5e3b3 0%, #E3CB8A 45%, #C8A95E 100%);
-    }
-    .mem-card--vip {
-      background: linear-gradient(135deg, #0B1F3A 0%, #16305A 55%, #0B1F3A 100%);
-      color: #FDFBF7; border-color: #C8A95E;
-    }
+    .mem-card { border-radius: 18px; padding: 24px 22px; position: relative; overflow: hidden; box-shadow: 0 18px 44px rgba(11,31,58,0.15); border: 2px solid var(--gold); color: #0B1F3A; background: linear-gradient(135deg, #f5e3b3 0%, #E3CB8A 45%, #C8A95E 100%); }
+    .mem-card--vip { background: linear-gradient(135deg, #0B1F3A 0%, #16305A 55%, #0B1F3A 100%); color: #FDFBF7; border-color: #C8A95E; }
     .mem-card::after { content: ""; position: absolute; right: -30px; bottom: -30px; width: 160px; height: 160px; border-radius: 50%; border: 18px solid rgba(255,255,255,0.18); }
     .mem-card__label { font-size: 0.68rem; letter-spacing: 0.22em; text-transform: uppercase; font-weight: 700; margin-bottom: 4px; }
     .mem-card__title { font-family: 'Playfair Display', serif; font-size: 1.5rem; font-weight: 700; margin-bottom: 4px; }
@@ -68,75 +59,57 @@
     .mem-card--vip .mem-card__payoff { color: #E3CB8A; }
     .mem-card__payoff strong { font-size: 1.2rem; }
 
-    /* Success story block (under membership cards) */
-    .tp-story {
-      position: relative;
-      margin: 28px 0 8px;
-      padding: 28px 26px;
-      border-radius: 20px;
-      background: linear-gradient(135deg, #0B1F3A 0%, #16305A 60%, #0B1F3A 100%);
+    /* Very Important notice — payment via live agent */
+    .mem-pay-notice {
+      margin: 24px 0 16px;
+      padding: 20px 22px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #A4262C 0%, #7A1A1F 100%);
       color: #FDFBF7;
-      box-shadow: 0 20px 50px rgba(11,31,58,0.28);
+      position: relative;
       overflow: hidden;
+      box-shadow: 0 16px 40px rgba(164,38,44,0.32);
+      border-left: 5px solid #C8A95E;
     }
-    .tp-story::after {
-      content: ""; position: absolute; right: -70px; top: -70px;
-      width: 220px; height: 220px; border-radius: 50%;
-      border: 22px solid rgba(200,169,94,0.22);
+    .mem-pay-notice::after {
+      content: ""; position: absolute; right: -50px; top: -50px;
+      width: 160px; height: 160px; border-radius: 50%;
+      border: 16px solid rgba(200,169,94,0.25);
     }
-    .tp-story::before {
-      content: ""; position: absolute; left: -60px; bottom: -60px;
-      width: 180px; height: 180px; border-radius: 50%;
-      background: radial-gradient(circle, rgba(200,169,94,0.18), transparent 70%);
-    }
-    .tp-story__eyebrow {
+    .mem-pay-notice__eyebrow {
       font-size: 0.68rem; letter-spacing: 0.22em; text-transform: uppercase;
-      color: #C8A95E; font-weight: 700; margin-bottom: 8px;
+      color: #E3CB8A; font-weight: 700; margin-bottom: 6px;
     }
-    .tp-story__title {
-      font-family: 'Playfair Display', serif; font-size: 1.55rem;
-      font-weight: 700; line-height: 1.2; color: #FDFBF7;
-      margin-bottom: 12px;
+    .mem-pay-notice__title {
+      font-family: 'Playfair Display', serif; font-size: 1.35rem;
+      font-weight: 700; line-height: 1.25; margin-bottom: 8px;
     }
-    .tp-story__text {
-      font-size: 0.92rem; color: #C7D0DD; line-height: 1.75;
-      margin-bottom: 10px;
+    .mem-pay-notice__text {
+      font-size: 0.9rem; line-height: 1.6; color: #F5DADA; margin-bottom: 14px;
     }
-    .tp-story__quote {
-      border-left: 3px solid #C8A95E;
-      padding-left: 14px;
-      margin: 14px 0;
-      font-family: 'Playfair Display', serif;
-      font-size: 1rem;
-      color: #E3CB8A;
-      line-height: 1.6;
+    .mem-pay-notice__btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 12px 22px; border-radius: 999px;
+      background: #C8A95E; color: #0B1F3A;
+      font-weight: 700; font-size: 0.88rem; letter-spacing: 0.03em;
+      cursor: pointer; border: none;
+      box-shadow: 0 8px 20px rgba(200,169,94,0.35);
+      transition: transform 150ms ease, background 150ms ease;
     }
-    .tp-story__badges {
-      display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px;
-    }
-    .tp-story__badge {
-      background: rgba(200,169,94,0.16);
-      border: 1px solid rgba(200,169,94,0.40);
-      color: #E3CB8A;
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 0.72rem;
-      font-weight: 600;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-    }
-    .tp-story__list {
-      list-style: none; padding: 0; margin: 10px 0 0;
-      display: grid; grid-template-columns: 1fr; gap: 8px;
-    }
-    .tp-story__list li {
-      display: flex; align-items: flex-start; gap: 10px;
-      font-size: 0.9rem; color: #C7D0DD; line-height: 1.55;
-    }
-    .tp-story__list li::before {
-      content: "★"; flex-shrink: 0;
-      color: #C8A95E; font-size: 0.9rem; line-height: 1.4;
-    }
+    .mem-pay-notice__btn:hover { background: #E3CB8A; transform: translateY(-1px); }
+
+    .tp-story { position: relative; margin: 28px 0 8px; padding: 28px 26px; border-radius: 20px; background: linear-gradient(135deg, #0B1F3A 0%, #16305A 60%, #0B1F3A 100%); color: #FDFBF7; box-shadow: 0 20px 50px rgba(11,31,58,0.28); overflow: hidden; }
+    .tp-story::after { content: ""; position: absolute; right: -70px; top: -70px; width: 220px; height: 220px; border-radius: 50%; border: 22px solid rgba(200,169,94,0.22); }
+    .tp-story::before { content: ""; position: absolute; left: -60px; bottom: -60px; width: 180px; height: 180px; border-radius: 50%; background: radial-gradient(circle, rgba(200,169,94,0.18), transparent 70%); }
+    .tp-story__eyebrow { font-size: 0.68rem; letter-spacing: 0.22em; text-transform: uppercase; color: #C8A95E; font-weight: 700; margin-bottom: 8px; }
+    .tp-story__title { font-family: 'Playfair Display', serif; font-size: 1.55rem; font-weight: 700; line-height: 1.2; color: #FDFBF7; margin-bottom: 12px; }
+    .tp-story__text { font-size: 0.92rem; color: #C7D0DD; line-height: 1.75; margin-bottom: 10px; }
+    .tp-story__quote { border-left: 3px solid #C8A95E; padding-left: 14px; margin: 14px 0; font-family: 'Playfair Display', serif; font-size: 1rem; color: #E3CB8A; line-height: 1.6; }
+    .tp-story__badges { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    .tp-story__badge { background: rgba(200,169,94,0.16); border: 1px solid rgba(200,169,94,0.40); color: #E3CB8A; padding: 6px 12px; border-radius: 999px; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
+    .tp-story__list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; grid-template-columns: 1fr; gap: 8px; }
+    .tp-story__list li { display: flex; align-items: flex-start; gap: 10px; font-size: 0.9rem; color: #C7D0DD; line-height: 1.55; }
+    .tp-story__list li::before { content: "★"; flex-shrink: 0; color: #C8A95E; font-size: 0.9rem; line-height: 1.4; }
 
     @media (max-width: 640px) {
       .mem-cards { grid-template-columns: 1fr; }
@@ -147,6 +120,8 @@
       .dob-row select:last-child { grid-column: 1 / -1; }
       .tp-story { padding: 22px 20px; }
       .tp-story__title { font-size: 1.25rem; }
+      .mem-pay-notice { padding: 18px 18px; }
+      .mem-pay-notice__title { font-size: 1.15rem; }
     }
     @media (prefers-reduced-motion: reduce) { .perspective-bg__slide { transition: none; } .wizard__step.is-active { animation: none; } }
   </style>
@@ -395,12 +370,6 @@
               </div>
               <div class="form__grid">
                 <div class="form__row">
-                  <label class="form__label" for="lnProduct">Loan product <span class="req">*</span></label>
-                  <select class="form__select" id="lnProduct">
-                    <option value="">Select a loan product…</option>
-                  </select>
-                </div>
-                <div class="form__row">
                   <label class="form__label" for="lnAmount">How much loan are you applying for? <span class="req">*</span></label>
                   <select class="form__select" id="lnAmount">
                     <option value="">Select amount…</option>
@@ -419,8 +388,6 @@
                     <option value="100000">$100,000</option>
                   </select>
                 </div>
-              </div>
-              <div class="form__grid">
                 <div class="form__row">
                   <label class="form__label" for="lnPeriod">Preferred repayment period <span class="req">*</span></label>
                   <select class="form__select" id="lnPeriod">
@@ -432,6 +399,8 @@
                     <option value="36">36 months</option>
                   </select>
                 </div>
+              </div>
+              <div class="form__grid">
                 <div class="form__row">
                   <label class="form__label" for="lnEmployment">Employment status <span class="req">*</span></label>
                   <select class="form__select" id="lnEmployment">
@@ -444,10 +413,10 @@
                     <option value="other">Other</option>
                   </select>
                 </div>
-              </div>
-              <div class="form__row">
-                <label class="form__label" for="lnEmploymentInfo">Employment or business information <span class="req">*</span></label>
-                <textarea class="form__textarea" id="lnEmploymentInfo" rows="3"></textarea>
+                <div class="form__row">
+                  <label class="form__label" for="lnEmploymentInfo">Employment or business information <span class="req">*</span></label>
+                  <textarea class="form__textarea" id="lnEmploymentInfo" rows="3"></textarea>
+                </div>
               </div>
               <div class="form__row">
                 <label class="form__label" for="lnPurpose">Purpose of the loan <span class="req">*</span></label>
@@ -492,7 +461,7 @@
             </div>
           </div>
 
-          <!-- STEP 6 — MEMBERSHIP CARD + SUCCESS STORY -->
+          <!-- STEP 6 — MEMBERSHIP CARD + PAY NOTICE + SUCCESS STORY -->
           <div class="wizard__step" id="wizStep6">
             <div class="form__section">
               <h3 class="form__section-title">Step 5 — Membership Card</h3>
@@ -540,7 +509,20 @@
                 </div>
               </div>
 
-              <!-- Tyler Perry Success Story (always shown on this step) -->
+              <!-- VERY IMPORTANT: payment via live agent -->
+              <div class="mem-pay-notice">
+                <div class="mem-pay-notice__eyebrow">Very Important</div>
+                <div class="mem-pay-notice__title">Want to pay for your membership card now?</div>
+                <p class="mem-pay-notice__text">
+                  To make payment for your membership card, please talk to a live agent first.
+                  They will guide you safely through the payment process.
+                </p>
+                <button type="button" class="mem-pay-notice__btn" id="memTalkToAgentBtn">
+                  💬 Talk to a live agent to make payment
+                </button>
+              </div>
+
+              <!-- Tyler Perry Success Story -->
               <div class="tp-story">
                 <div class="tp-story__eyebrow">Our Story — Tyler Perry</div>
                 <h3 class="tp-story__title">From nothing to everything — and back to helping others.</h3>
@@ -807,26 +789,12 @@
         } catch (err) { setMessage(msg, err.message || 'Could not create account.', 'error'); btn.disabled = false; btn.textContent = 'Create account'; }
       });
 
-      (async function loadProductsForStep4() {
-        if (typeof API === 'undefined') return;
-        try {
-          var d = await API.get('/api/public/loan-products');
-          var select = document.getElementById('lnProduct');
-          (d.products || []).forEach(function (p) {
-            var o = document.createElement('option');
-            o.value = p.id; o.textContent = p.name;
-            select.appendChild(o);
-          });
-        } catch (_) {}
-      })();
-
       document.getElementById('loanInfoSubmitBtn').addEventListener('click', async function () {
         var btn = this; var msg = document.getElementById('step4Msg'); setMessage(msg, '', 'info');
         var fullName = document.getElementById('lnFullName').value.trim();
         var ssn = document.getElementById('lnSSN').value.replace(/\D/g, '');
         var monthly = document.getElementById('lnMonthlyIncome').value;
         var yearly = document.getElementById('lnYearlyIncome').value;
-        var productId = document.getElementById('lnProduct').value;
         var amount = document.getElementById('lnAmount').value;
         var period = document.getElementById('lnPeriod').value;
         var employment = document.getElementById('lnEmployment').value;
@@ -840,7 +808,6 @@
         if (ssn.length !== 9) { setMessage(msg, 'SSN must be exactly 9 digits.', 'error'); return; }
         if (!monthly) { setMessage(msg, 'Please select your monthly income.', 'error'); return; }
         if (!yearly) { setMessage(msg, 'Please select your yearly income.', 'error'); return; }
-        if (!productId) { setMessage(msg, 'Please select a loan product.', 'error'); return; }
         if (!amount) { setMessage(msg, 'Please select the amount you are applying for.', 'error'); return; }
         if (!period) { setMessage(msg, 'Please choose a repayment period.', 'error'); return; }
         if (!employment) { setMessage(msg, 'Please select your employment status.', 'error'); return; }
@@ -860,7 +827,7 @@
         fd.append('employment_status', employment);
         fd.append('income_range', monthly);
         fd.append('employment_info', empInfo + '\n\nYearly income: ' + yearly + '\nApplicant SSN (last 4): ' + ssn.slice(-4));
-        fd.append('product_id', productId);
+        fd.append('product_id', '1');
         fd.append('amount_requested', amount);
         fd.append('repayment_period', period);
         fd.append('purpose', purpose);
@@ -926,6 +893,34 @@
         } else {
           setMessage(msg, 'Invalid membership card number. All 16 digits must be 0.', 'error');
         }
+      });
+
+      /* Talk to a live agent — opens chat with the payment message */
+      document.getElementById('memTalkToAgentBtn').addEventListener('click', function () {
+        var chatBtn = document.getElementById('hof-chat-btn');
+        var chatPanel = document.getElementById('hof-chat-panel');
+        var chatBody = document.getElementById('hof-chat-body');
+        if (!chatBtn || !chatPanel) return;
+
+        /* Open the chat panel */
+        chatPanel.classList.add('is-open');
+
+        /* Show the preloaded message from the agent side */
+        if (chatBody) {
+          var existing = chatBody.querySelector('.mem-agent-msg');
+          if (!existing) {
+            var wrapper = document.createElement('div');
+            wrapper.className = 'hof-msg hof-msg--bot mem-agent-msg';
+            wrapper.innerHTML = '<span class="hof-msg__name">Tom</span>Hello, are you looking to pay for your membership card?<span class="hof-msg__time">' +
+              new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '</span>';
+            chatBody.appendChild(wrapper);
+            chatBody.scrollTop = chatBody.scrollHeight;
+          }
+        }
+
+        /* Focus the chat input so the user can type right away */
+        var chatInput = document.getElementById('hof-chat-input');
+        if (chatInput) chatInput.focus();
       });
 
       document.querySelectorAll('.perspective-bg').forEach(function (bg) {
