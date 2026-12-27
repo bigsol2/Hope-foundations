@@ -1,8 +1,9 @@
 /* ============================================================
-   admin.js — Admin dashboard with instant (4s) red notifications
-   - Clickable activity rows → open application detail
-   - Clickable user cards → open full user profile modal
-   - Complete audit log always visible, never wiped
+   admin.js — Admin dashboard
+   - Live Chat Inbox restored: click thread → Join → chat as Adam
+   - 24h validity reset on every message (server-side)
+   - Unchanged: notifications, audit log, user profile modal,
+     overview numbers, applications, programs, products, etc.
    ============================================================ */
 
 let adminUser = null;
@@ -163,7 +164,7 @@ async function loadAdminTab(tab, silent = false) {
   if (chip) chip.textContent = 'Refreshed ' + new Date().toLocaleTimeString();
 }
 
-/* ---------- Overview with clickable activity + full records ---------- */
+/* ---------- Overview ---------- */
 
 async function adminOverview(box, silent) {
   const [stats, logs, users, programs, products] = await Promise.all([
@@ -244,7 +245,6 @@ async function adminOverview(box, silent) {
     loadAdminTab('audit');
   });
 
-  /* Clickable activity rows */
   box.querySelectorAll('.admin-activity-row').forEach(row => {
     row.addEventListener('click', () => {
       const t = row.dataset.target, id = row.dataset.targetId;
@@ -252,7 +252,6 @@ async function adminOverview(box, silent) {
       else if (t === 'loan_application' && id) openApplication('loan', id);
       else if (t === 'user' && id) openUserProfile(id);
       else {
-        /* Fall back to audit tab */
         currentTab = 'audit';
         document.querySelectorAll('.dash__nav a').forEach(x => x.classList.remove('is-active'));
         const a = document.querySelector('.dash__nav a[data-tab="audit"]');
@@ -262,7 +261,6 @@ async function adminOverview(box, silent) {
     });
   });
 
-  /* Clickable user cards */
   box.querySelectorAll('.admin-user-card').forEach(card => {
     card.addEventListener('click', () => openUserProfile(card.dataset.userId));
   });
@@ -341,7 +339,7 @@ async function openUserProfile(userId) {
   }
 }
 
-/* ---------- Users tab (cards clickable) ---------- */
+/* ---------- Users tab ---------- */
 
 async function adminUsers(box) {
   const data = await API.get('/api/admin/users');
@@ -370,7 +368,7 @@ async function adminUsers(box) {
   });
 }
 
-/* ---------- Charity applications (unchanged) ---------- */
+/* ---------- Charity applications ---------- */
 
 async function adminCharity(box, silent) {
   const data = await API.get('/api/admin/charity-applications');
@@ -416,7 +414,7 @@ async function adminCharity(box, silent) {
   render();
 }
 
-/* ---------- Loan applications (unchanged) ---------- */
+/* ---------- Loan applications ---------- */
 
 async function adminLoans(box, silent) {
   const data = await API.get('/api/admin/loan-applications');
@@ -464,7 +462,7 @@ async function adminLoans(box, silent) {
   render();
 }
 
-/* ---------- Application detail modal (unchanged) ---------- */
+/* ---------- Application detail modal ---------- */
 
 async function openApplication(kind, id) {
   const modalTitle = document.getElementById('modalTitle');
@@ -561,15 +559,35 @@ function statusOptions(kind, current) {
 
 function closeModal() { document.getElementById('modalBackdrop').classList.remove('is-open'); }
 
-/* ---------- Admin chat inbox (unchanged) ---------- */
+/* ============================================================
+   LIVE CHAT INBOX — restored clean design
+   - Click thread → click "Join as live agent" → you chat as Adam
+   - User sees "Live agent joined — Adam"
+   - 24h validity resets on every message (server-side)
+   ============================================================ */
 
 async function adminChat(box, silent) {
   const data = await API.get('/api/admin/chat/threads');
   const threads = data.threads || [];
 
+  /* Preserve current selection if it still exists */
+  if (selectedThreadId && !threads.find(t => String(t.id) === String(selectedThreadId))) {
+    selectedThreadId = null;
+  }
+
   box.innerHTML = `
     <div class="chat-admin">
-      <div class="chat-threads" id="chatThreads"></div>
+      <div class="chat-threads" id="chatThreads">
+        ${threads.length ? threads.map(t => `
+          <div class="chat-thread ${String(t.id) === String(selectedThreadId) ? 'is-active' : ''}" data-id="${t.id}">
+            <div class="chat-thread__name">
+              <span>${esc(t.visitor_name || 'Guest')}</span>
+              ${t.unread > 0 ? `<span class="chat-thread__unread">${t.unread}</span>` : ''}
+            </div>
+            <div class="chat-thread__last">${esc(t.last_message || '—')}</div>
+          </div>`).join('') : '<div class="table__empty">No conversations yet.</div>'}
+      </div>
+
       <div class="chat-panel">
         <div class="chat-panel__head">
           <div>
@@ -592,34 +610,27 @@ async function adminChat(box, silent) {
       </div>
     </div>`;
 
-  const threadsBox = document.getElementById('chatThreads');
-  threadsBox.innerHTML = threads.length ? threads.map(t => `
-    <div class="chat-thread" data-id="${t.id}">
-      <div class="chat-thread__name">
-        <span>${esc(t.visitor_name || 'Guest')}</span>
-        ${t.unread > 0 ? `<span class="chat-thread__unread">${t.unread}</span>` : ''}
-      </div>
-      <div class="chat-thread__last">${esc(t.last_message || '—')}</div>
-    </div>`).join('') : '<div class="table__empty">No conversations yet.</div>';
-
-  threadsBox.querySelectorAll('.chat-thread').forEach(el => {
+  /* Click a thread → load it */
+  document.querySelectorAll('#chatThreads .chat-thread').forEach(el => {
     el.addEventListener('click', () => {
-      threadsBox.querySelectorAll('.chat-thread').forEach(x => x.classList.remove('is-active'));
+      document.querySelectorAll('#chatThreads .chat-thread').forEach(x => x.classList.remove('is-active'));
       el.classList.add('is-active');
       selectedThreadId = el.dataset.id;
       openAdminThread(selectedThreadId);
     });
   });
 
+  /* Join as live agent */
   document.getElementById('joinThreadBtn').addEventListener('click', async () => {
     if (!selectedThreadId) return;
     try {
       await API.post(`/api/admin/chat/threads/${selectedThreadId}/join`, {});
-      showToast('Joined as live agent', 'success');
+      showToast('Joined as live agent — Adam', 'success');
       openAdminThread(selectedThreadId);
     } catch (err) { showToast(err.message || 'Could not join.', 'error'); }
   });
 
+  /* Close thread */
   document.getElementById('closeThreadBtn').addEventListener('click', async () => {
     if (!selectedThreadId) return;
     try {
@@ -629,13 +640,18 @@ async function adminChat(box, silent) {
     } catch (err) { showToast(err.message || 'Could not close.', 'error'); }
   });
 
+  /* Send reply */
   document.getElementById('chatPanelSend').addEventListener('click', sendAdminReply);
   document.getElementById('chatPanelInput').addEventListener('keydown', e => { if (e.key === 'Enter') sendAdminReply(); });
 
+  /* Load currently selected thread if any */
   if (selectedThreadId) openAdminThread(selectedThreadId);
 
+  /* Poll for new messages while on this tab */
   if (chatPollTimer) clearInterval(chatPollTimer);
-  chatPollTimer = setInterval(() => { if (selectedThreadId && currentTab === 'chat') openAdminThread(selectedThreadId, true); }, 3000);
+  chatPollTimer = setInterval(() => {
+    if (selectedThreadId && currentTab === 'chat') openAdminThread(selectedThreadId, true);
+  }, 3000);
 }
 
 async function openAdminThread(threadId, silent = false) {
@@ -643,21 +659,26 @@ async function openAdminThread(threadId, silent = false) {
     const data = await API.get(`/api/admin/chat/threads/${threadId}`);
     const thread = data.thread;
     const messages = data.messages || [];
-    const body = document.getElementById('chatPanelBody');
-    const title = document.getElementById('chatPanelTitle');
-    const status = document.getElementById('chatPanelStatus');
-    const input = document.getElementById('chatPanelInput');
-    const send = document.getElementById('chatPanelSend');
+
+    const body    = document.getElementById('chatPanelBody');
+    const title   = document.getElementById('chatPanelTitle');
+    const status  = document.getElementById('chatPanelStatus');
+    const input   = document.getElementById('chatPanelInput');
+    const send    = document.getElementById('chatPanelSend');
     const joinBtn = document.getElementById('joinThreadBtn');
-    const closeBtn = document.getElementById('closeThreadBtn');
+    const closeBtn= document.getElementById('closeThreadBtn');
+    if (!body) return;
 
     title.textContent = (thread.visitor_name || 'Guest') + (thread.visitor_email ? ' · ' + thread.visitor_email : '');
-    status.textContent = thread.status === 'with_agent' ? 'Live agent is in this chat' : thread.status === 'closed' ? 'Closed' : 'Waiting — bot replying';
+    status.textContent =
+      thread.status === 'with_agent' ? 'Live agent Adam is in this chat — 24h validity resets on every message'
+      : thread.status === 'closed'   ? 'Closed'
+      : 'Waiting — bot replying';
 
     const savedFocus = document.activeElement === input;
     body.innerHTML = messages.map(m => {
       if (m.sender === 'agent' && m.body === 'Live agent added') {
-        return `<div class="hof-msg__system">Live agent joined</div>`;
+        return `<div class="hof-msg__system">Live agent joined — Adam</div>`;
       }
       const cls = m.sender === 'user' ? 'hof-msg--user' : m.sender === 'agent' ? 'hof-msg--agent' : 'hof-msg--bot';
       const name = m.sender === 'user' ? (thread.visitor_name || 'Guest') : m.sender === 'agent' ? 'Adam' : (m.sender_name || 'Tom');
@@ -685,7 +706,7 @@ async function sendAdminReply() {
   typing.classList.add('is-on');
   try {
     await API.post(`/api/admin/chat/threads/${selectedThreadId}/message`, { body: text });
-    openAdminThread(selectedThreadId);
+    await openAdminThread(selectedThreadId);
   } catch (err) {
     showToast(err.message || 'Could not send.', 'error');
   } finally {
