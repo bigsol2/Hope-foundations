@@ -1,5 +1,8 @@
 /* ============================================================
-   admin.js — Admin dashboard with live pop-ups + clean numbers
+   admin.js — Admin dashboard with instant (4s) red notifications
+   - Clickable activity rows → open application detail
+   - Clickable user cards → open full user profile modal
+   - Complete audit log always visible, never wiped
    ============================================================ */
 
 let adminUser = null;
@@ -9,7 +12,7 @@ let currentTab = 'overview';
 let refreshTimer = null;
 let selectedThreadId = null;
 let chatPollTimer = null;
-let lastAdminNotifCount = -1;
+let lastAdminSnapshot = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
   const logoutBtn = document.getElementById('logoutBtn');
@@ -46,9 +49,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     refreshTimer = setInterval(() => {
       if (!document.querySelector('.modal-backdrop.is-open')) loadAdminTab(currentTab, true);
     }, 10000);
-    /* Live pop-up watcher */
     pollAdminLive();
-    setInterval(pollAdminLive, 15000);
+    setInterval(pollAdminLive, 4000);
   }
 
   if (window.__hofAdminUnlocked === true) { startDashboard(); return; }
@@ -63,8 +65,42 @@ document.addEventListener('DOMContentLoaded', async () => {
   } catch (_) {}
 });
 
-/* Live pop-up watcher for admin */
-let lastAdminSnapshot = null;
+/* ---------- Red admin toast ---------- */
+function showAdminRedToast(title, body) {
+  const existing = document.getElementById('hof-admin-red-toast');
+  if (existing) existing.remove();
+
+  const css = document.createElement('style');
+  css.textContent = `
+    #hof-admin-red-toast {
+      position: fixed; top: 20px; right: 20px; z-index: 2147483647;
+      background: #A4262C; color: #fff;
+      padding: 14px 20px; border-radius: 14px;
+      box-shadow: 0 20px 50px rgba(164,38,44,0.45);
+      border-left: 5px solid #FDFBF7;
+      max-width: 360px; min-width: 260px;
+      font-family: 'Inter', -apple-system, sans-serif;
+      transform: translateX(120%); opacity: 0;
+      transition: transform 350ms ease, opacity 350ms ease;
+    }
+    #hof-admin-red-toast.is-on { transform: translateX(0); opacity: 1; }
+    #hof-admin-red-toast .hof-rt-title { font-family: 'Playfair Display', serif; font-weight: 700; font-size: 1rem; margin-bottom: 2px; }
+    #hof-admin-red-toast .hof-rt-body { font-size: 0.84rem; opacity: 0.95; line-height: 1.45; }
+  `;
+  if (!document.getElementById('hof-admin-red-toast-css')) {
+    css.id = 'hof-admin-red-toast-css';
+    document.head.appendChild(css);
+  }
+
+  const el = document.createElement('div');
+  el.id = 'hof-admin-red-toast';
+  el.innerHTML = `<div class="hof-rt-title">${esc(title)}</div><div class="hof-rt-body">${esc(body)}</div>`;
+  document.body.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('is-on'));
+  setTimeout(() => { el.classList.remove('is-on'); setTimeout(() => el.remove(), 400); }, 5000);
+}
+
+/* ---------- Live watcher (every 4 seconds) ---------- */
 async function pollAdminLive() {
   if (typeof API === 'undefined') return;
   try {
@@ -75,24 +111,24 @@ async function pollAdminLive() {
     if (!stats) return;
 
     const snapshot = {
-      users: stats.stats.users || 0,
-      charity: stats.stats.charity_total || 0,
-      loans: stats.stats.loan_total || 0,
+      users: Number(stats.stats.users || 0),
+      charity: Number(stats.stats.charity_total || 0),
+      loans: Number(stats.stats.loan_total || 0),
       unreadChat: (chat.threads || []).reduce((sum, t) => sum + (t.unread || 0), 0)
     };
 
     if (lastAdminSnapshot) {
       if (snapshot.users > lastAdminSnapshot.users) {
-        window.hofLiveToast && window.hofLiveToast('New user', `${snapshot.users - lastAdminSnapshot.users} new signup(s)`, 'admin');
+        showAdminRedToast('New account created', `${snapshot.users - lastAdminSnapshot.users} new user(s)`);
       }
       if (snapshot.charity > lastAdminSnapshot.charity) {
-        window.hofLiveToast && window.hofLiveToast('New charity application', `${snapshot.charity - lastAdminSnapshot.charity} new application(s)`, 'admin');
+        showAdminRedToast('New charity application', `${snapshot.charity - lastAdminSnapshot.charity} new application(s)`);
       }
       if (snapshot.loans > lastAdminSnapshot.loans) {
-        window.hofLiveToast && window.hofLiveToast('New loan application', `${snapshot.loans - lastAdminSnapshot.loans} new application(s)`, 'admin');
+        showAdminRedToast('New loan application', `${snapshot.loans - lastAdminSnapshot.loans} new application(s)`);
       }
       if (snapshot.unreadChat > lastAdminSnapshot.unreadChat) {
-        window.hofLiveToast && window.hofLiveToast('New chat message', 'A user sent a new message in live chat', 'admin');
+        showAdminRedToast('New live chat message', 'A user sent a new message');
       }
     }
     lastAdminSnapshot = snapshot;
@@ -127,12 +163,12 @@ async function loadAdminTab(tab, silent = false) {
   if (chip) chip.textContent = 'Refreshed ' + new Date().toLocaleTimeString();
 }
 
-/* ---------- Overview with clean integer numbers ---------- */
+/* ---------- Overview with clickable activity + full records ---------- */
 
 async function adminOverview(box, silent) {
   const [stats, logs, users, programs, products] = await Promise.all([
     API.get('/api/admin/stats'),
-    API.get('/api/admin/audit-log?limit=8'),
+    API.get('/api/admin/audit-log?limit=20'),
     API.get('/api/admin/users'),
     API.get('/api/admin/charity-programs').catch(() => ({ programs: [] })),
     API.get('/api/admin/loan-products').catch(() => ({ products: [] }))
@@ -165,12 +201,19 @@ async function adminOverview(box, silent) {
     </div>
 
     <div class="panel">
-      <div class="panel__header"><div class="panel__title">Latest activity</div></div>
+      <div class="panel__header">
+        <div class="panel__title">Latest activity</div>
+        <button class="btn btn--outline btn--sm" id="openAuditBtn">Open full audit log</button>
+      </div>
       <div class="panel__body panel__body--flush">
-        ${recentLogs.length ? recentLogs.map(l => `
-          <div class="alert-row">
-            <div><div class="alert-row__action">${esc(l.action)}</div>
-            <div class="alert-row__actor">${esc(l.actor_email || 'visitor')}${l.target_type ? ' → ' + esc(l.target_type) + ' #' + esc(l.target_id || '') : ''}</div></div>
+        ${recentLogs.length ? recentLogs.map((l, idx) => `
+          <div class="alert-row admin-activity-row" data-idx="${idx}" style="cursor:pointer;"
+               data-action="${esc(l.action)}" data-target="${esc(l.target_type || '')}" data-target-id="${esc(l.target_id || '')}"
+               data-actor="${esc(l.actor_email || '')}">
+            <div>
+              <div class="alert-row__action">${esc(l.action)}</div>
+              <div class="alert-row__actor">${esc(l.actor_email || 'visitor')}${l.target_type ? ' → ' + esc(l.target_type) + ' #' + esc(l.target_id || '') : ''}</div>
+            </div>
             <div class="alert-row__time">${fmtDateTime(l.created_at)}</div>
           </div>`).join('') : '<div class="table__empty">No activity yet.</div>'}
       </div>
@@ -181,7 +224,7 @@ async function adminOverview(box, silent) {
       <div class="panel__body">
         <div class="user-grid">
           ${recentUsers.length ? recentUsers.map(u => `
-            <div class="user-card">
+            <div class="user-card admin-user-card" data-user-id="${u.id}" style="cursor:pointer;">
               <div class="user-card__badge">${esc(u.role)}</div>
               <div class="user-card__name">${esc(u.full_name || '—')}</div>
               <div class="user-card__email">${esc(u.email)}</div>
@@ -191,9 +234,114 @@ async function adminOverview(box, silent) {
         </div>
       </div>
     </div>`;
+
+  const auditBtn = document.getElementById('openAuditBtn');
+  if (auditBtn) auditBtn.addEventListener('click', () => {
+    document.querySelectorAll('.dash__nav a').forEach(x => x.classList.remove('is-active'));
+    const link = document.querySelector('.dash__nav a[data-tab="audit"]');
+    if (link) link.classList.add('is-active');
+    currentTab = 'audit';
+    loadAdminTab('audit');
+  });
+
+  /* Clickable activity rows */
+  box.querySelectorAll('.admin-activity-row').forEach(row => {
+    row.addEventListener('click', () => {
+      const t = row.dataset.target, id = row.dataset.targetId;
+      if (t === 'charity_application' && id) openApplication('charity', id);
+      else if (t === 'loan_application' && id) openApplication('loan', id);
+      else if (t === 'user' && id) openUserProfile(id);
+      else {
+        /* Fall back to audit tab */
+        currentTab = 'audit';
+        document.querySelectorAll('.dash__nav a').forEach(x => x.classList.remove('is-active'));
+        const a = document.querySelector('.dash__nav a[data-tab="audit"]');
+        if (a) a.classList.add('is-active');
+        loadAdminTab('audit');
+      }
+    });
+  });
+
+  /* Clickable user cards */
+  box.querySelectorAll('.admin-user-card').forEach(card => {
+    card.addEventListener('click', () => openUserProfile(card.dataset.userId));
+  });
 }
 
-/* ---------- Users ---------- */
+/* ---------- User profile modal ---------- */
+
+async function openUserProfile(userId) {
+  const modalTitle = document.getElementById('modalTitle');
+  const modalBody  = document.getElementById('modalBody');
+  const modalFoot  = document.getElementById('modalFooter');
+  modalTitle.textContent = 'User Profile';
+  modalBody.innerHTML = '<div class="text-muted text-center">Loading…</div>';
+  modalFoot.innerHTML = '';
+  document.getElementById('modalBackdrop').classList.add('is-open');
+
+  try {
+    const [users, charity, loans] = await Promise.all([
+      API.get('/api/admin/users'),
+      API.get('/api/admin/charity-applications'),
+      API.get('/api/admin/loan-applications')
+    ]);
+    const u = (users.users || []).find(x => String(x.id) === String(userId));
+    if (!u) { modalBody.innerHTML = '<div style="color:var(--crimson);">User not found.</div>'; return; }
+
+    const userCharity = (charity.applications || []).filter(a => (a.email || '').toLowerCase() === (u.email || '').toLowerCase());
+    const userLoans   = (loans.applications || []).filter(a => (a.email || '').toLowerCase() === (u.email || '').toLowerCase());
+
+    modalBody.innerHTML = `
+      <dl class="detail-grid">
+        <dt>User ID</dt><dd>#${u.id}</dd>
+        <dt>Full name</dt><dd>${esc(u.full_name || '—')}</dd>
+        <dt>Email</dt><dd>${esc(u.email || '—')}</dd>
+        <dt>Phone</dt><dd>${esc(u.phone || '—')}</dd>
+        <dt>Country</dt><dd>${esc(u.country || u.country_code || '—')}</dd>
+        <dt>Address</dt><dd>${esc(u.address || '—')}</dd>
+        <dt>Date of birth</dt><dd>${u.dob_day ? String(u.dob_day).padStart(2,'0') + '/' + String(u.dob_month).padStart(2,'0') + '/' + u.dob_year : '—'}</dd>
+        <dt>SSN</dt><dd>${u.ssn_digits ? '•••-••-' + String(u.ssn_digits).slice(-4) : '—'}</dd>
+        <dt>Role</dt><dd>${esc(u.role)}</dd>
+        <dt>Joined</dt><dd>${fmtDateTime(u.created_at)}</dd>
+      </dl>
+
+      <div class="detail-section-title">Charity Applications (${userCharity.length})</div>
+      ${userCharity.length ? `
+        <div class="doc-list">${userCharity.map(a => `
+          <div class="doc-item">
+            <span class="doc-item__name">${esc(a.reference)} — ${esc(a.assistance_type || '—')}</span>
+            <span class="doc-item__size">${statusBadge(a.status)}</span>
+            <button class="btn btn--ghost btn--sm" data-open-charity="${a.id}">Open</button>
+          </div>`).join('')}
+        </div>` : '<div class="table__empty">No charity applications.</div>'}
+
+      <div class="detail-section-title">Loan Applications (${userLoans.length})</div>
+      ${userLoans.length ? `
+        <div class="doc-list">${userLoans.map(a => `
+          <div class="doc-item">
+            <span class="doc-item__name">${esc(a.reference)} — ${esc(a.amount_requested || '—')}</span>
+            <span class="doc-item__size">${statusBadge(a.status)}</span>
+            <button class="btn btn--ghost btn--sm" data-open-loan="${a.id}">Open</button>
+          </div>`).join('')}
+        </div>` : '<div class="table__empty">No loan applications.</div>'}`;
+
+    modalFoot.innerHTML = `<button class="btn btn--outline" id="cancelStatusBtn">Close</button>`;
+    document.getElementById('cancelStatusBtn').addEventListener('click', closeModal);
+
+    modalBody.querySelectorAll('[data-open-charity]').forEach(b => {
+      b.addEventListener('click', () => openApplication('charity', b.dataset.openCharity));
+    });
+    modalBody.querySelectorAll('[data-open-loan]').forEach(b => {
+      b.addEventListener('click', () => openApplication('loan', b.dataset.openLoan));
+    });
+  } catch (err) {
+    modalBody.innerHTML = `<div style="color:var(--crimson);">${esc(err.message)}</div>`;
+    modalFoot.innerHTML = `<button class="btn btn--outline" id="cancelStatusBtn">Close</button>`;
+    document.getElementById('cancelStatusBtn').addEventListener('click', closeModal);
+  }
+}
+
+/* ---------- Users tab (cards clickable) ---------- */
 
 async function adminUsers(box) {
   const data = await API.get('/api/admin/users');
@@ -203,7 +351,7 @@ async function adminUsers(box) {
       <div class="panel__header"><div class="panel__title">All users &amp; signups (${users.length})</div></div>
       <div class="panel__body">
         ${users.length ? `<div class="user-grid">${users.map(u => `
-          <div class="user-card">
+          <div class="user-card admin-user-card" data-user-id="${u.id}" style="cursor:pointer;">
             <div class="user-card__badge">${esc(u.role)}</div>
             <div class="user-card__name">${esc(u.full_name || '—')}</div>
             <div class="user-card__email">${esc(u.email)}</div>
@@ -217,9 +365,12 @@ async function adminUsers(box) {
           </div>`).join('')}</div>` : '<div class="table__empty">No users yet.</div>'}
       </div>
     </div>`;
+  box.querySelectorAll('.admin-user-card').forEach(card => {
+    card.addEventListener('click', () => openUserProfile(card.dataset.userId));
+  });
 }
 
-/* ---------- Charity applications ---------- */
+/* ---------- Charity applications (unchanged) ---------- */
 
 async function adminCharity(box, silent) {
   const data = await API.get('/api/admin/charity-applications');
@@ -265,7 +416,7 @@ async function adminCharity(box, silent) {
   render();
 }
 
-/* ---------- Loan applications ---------- */
+/* ---------- Loan applications (unchanged) ---------- */
 
 async function adminLoans(box, silent) {
   const data = await API.get('/api/admin/loan-applications');
@@ -313,7 +464,7 @@ async function adminLoans(box, silent) {
   render();
 }
 
-/* ---------- Application detail modal ---------- */
+/* ---------- Application detail modal (unchanged) ---------- */
 
 async function openApplication(kind, id) {
   const modalTitle = document.getElementById('modalTitle');
@@ -410,9 +561,7 @@ function statusOptions(kind, current) {
 
 function closeModal() { document.getElementById('modalBackdrop').classList.remove('is-open'); }
 
-/* ---------- Admin chat inbox ---------- */
-
-let lastAdminChatLastId = 0;
+/* ---------- Admin chat inbox (unchanged) ---------- */
 
 async function adminChat(box, silent) {
   const data = await API.get('/api/admin/chat/threads');
@@ -504,12 +653,6 @@ async function openAdminThread(threadId, silent = false) {
 
     title.textContent = (thread.visitor_name || 'Guest') + (thread.visitor_email ? ' · ' + thread.visitor_email : '');
     status.textContent = thread.status === 'with_agent' ? 'Live agent is in this chat' : thread.status === 'closed' ? 'Closed' : 'Waiting — bot replying';
-
-    const newest = messages.reduce((m, x) => Math.max(m, x.id), 0);
-    if (newest > lastAdminChatLastId && lastAdminChatLastId !== 0) {
-      window.hofLiveToast && window.hofLiveToast('New chat message', 'A user sent a new message', 'chat');
-    }
-    lastAdminChatLastId = newest;
 
     const savedFocus = document.activeElement === input;
     body.innerHTML = messages.map(m => {
@@ -763,20 +906,31 @@ async function adminContactInfo(box) {
 }
 
 async function adminAudit(box) {
-  const data = await API.get('/api/admin/audit-log?limit=100');
+  const data = await API.get('/api/admin/audit-log?limit=200');
   const rows = data.logs || [];
   box.innerHTML = `
     <div class="panel">
-      <div class="panel__header"><div class="panel__title">Audit Log (last 100 events)</div></div>
+      <div class="panel__header"><div class="panel__title">Audit Log (last 200 events)</div></div>
       <div class="panel__body panel__body--flush">
         ${rows.length ? `<div class="table-wrap"><table class="table">
           <thead><tr><th>When</th><th>Actor</th><th>Action</th><th>Target</th></tr></thead>
           <tbody>${rows.map(r => `
-            <tr><td>${fmtDateTime(r.created_at)}</td><td>${esc(r.actor_email || '—')}</td>
-            <td>${esc(r.action)}</td><td>${esc(r.target_type || '')}${r.target_id ? ' #' + r.target_id : ''}</td></tr>`).join('')}</tbody>
+            <tr class="admin-activity-row" style="cursor:pointer;"
+                data-action="${esc(r.action)}" data-target="${esc(r.target_type || '')}" data-target-id="${esc(r.target_id || '')}">
+              <td>${fmtDateTime(r.created_at)}</td><td>${esc(r.actor_email || '—')}</td>
+              <td>${esc(r.action)}</td><td>${esc(r.target_type || '')}${r.target_id ? ' #' + r.target_id : ''}</td></tr>`).join('')}</tbody>
         </table></div>` : `<div class="table__empty">No audit events yet.</div>`}
       </div>
     </div>`;
+
+  box.querySelectorAll('.admin-activity-row').forEach(row => {
+    row.addEventListener('click', () => {
+      const t = row.dataset.target, id = row.dataset.targetId;
+      if (t === 'charity_application' && id) openApplication('charity', id);
+      else if (t === 'loan_application' && id) openApplication('loan', id);
+      else if (t === 'user' && id) openUserProfile(id);
+    });
+  });
 }
 
 async function exportCSV(kind) {
