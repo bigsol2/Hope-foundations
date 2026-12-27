@@ -1,0 +1,526 @@
+/* ============================================================
+   main.js — 1s loader + floating live chat (compact)
+             + triple-tap "FOUNDATION" → admin + long-press H
+             + navbar, reveal, announcements, contact info
+   ============================================================ */
+
+/* ---- 1. LOADING SCREEN (1 second) ---- */
+(function loadingScreen() {
+  if (window.__hofLoadingStarted) return;
+  window.__hofLoadingStarted = true;
+
+  const css = document.createElement('style');
+  css.textContent = `
+    #hof-loader {
+      position: fixed; inset: 0; z-index: 99998;
+      background: linear-gradient(135deg, #071426 0%, #0B1F3A 55%, #16305A 100%);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 18px;
+      transition: opacity 500ms ease, visibility 500ms ease;
+      opacity: 1; visibility: visible;
+    }
+    #hof-loader.is-done { opacity: 0; visibility: hidden; pointer-events: none; }
+    #hof-loader .hof-loader__mark { width: 76px; height: 76px; animation: hofLoaderPulse 1.2s ease-in-out infinite; }
+    #hof-loader .hof-loader__name { font-family: 'Playfair Display', Georgia, serif; color: #FDFBF7; font-size: 1.1rem; font-weight: 700; letter-spacing: 0.04em; text-align: center; }
+    #hof-loader .hof-loader__sub { font-family: 'Inter', -apple-system, sans-serif; color: #C8A95E; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; }
+    #hof-loader .hof-loader__bar { width: 180px; height: 3px; border-radius: 999px; background: rgba(200,169,94,0.20); overflow: hidden; margin-top: 8px; }
+    #hof-loader .hof-loader__bar span { display: block; height: 100%; width: 40%; background: linear-gradient(90deg, #C8A95E, #E3CB8A); border-radius: 999px; animation: hofLoaderSlide 1.0s ease-in-out infinite; }
+    @keyframes hofLoaderPulse { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.06); opacity: 0.85; } }
+    @keyframes hofLoaderSlide { 0% { transform: translateX(-100%); } 100% { transform: translateX(280%); } }
+  `;
+  document.head.appendChild(css);
+
+  const wrap = document.createElement('div');
+  wrap.id = 'hof-loader';
+  wrap.innerHTML = `
+    <svg class="hof-loader__mark" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <rect width="48" height="48" rx="10" fill="#0B1F3A" stroke="#C8A95E" stroke-width="1.5"/>
+      <path d="M14 12v24M34 12v24M14 24h20" stroke="#C8A95E" stroke-width="3.5" stroke-linecap="round"/>
+      <circle cx="24" cy="24" r="4" fill="#C8A95E"/>
+    </svg>
+    <div class="hof-loader__name">Tyler Perry Hope &amp; Foundation</div>
+    <div class="hof-loader__sub">Loading</div>
+    <div class="hof-loader__bar"><span></span></div>
+  `;
+
+  const attach = () => {
+    document.body.appendChild(wrap);
+    setTimeout(() => {
+      wrap.classList.add('is-done');
+      setTimeout(() => wrap.remove(), 600);
+    }, 1000);
+  };
+  if (document.body) attach();
+  else document.addEventListener('DOMContentLoaded', attach);
+})();
+
+/* ---- 2. MULTIPLE WAYS TO OPEN ADMIN ---- */
+(function adminShortcuts() {
+  const ADMIN_PATH = './admin.html';
+
+  function goAdmin(e) {
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    window.location.href = ADMIN_PATH;
+  }
+
+  function wireFoundationTripleTap() {
+    let taps = [];
+    const THRESHOLD = 1200;
+    let sub = document.querySelector('.navbar__brand-sub');
+    if (!sub) {
+      const brand = document.querySelector('.navbar__brand');
+      if (brand) {
+        sub = document.createElement('span');
+        sub.className = 'navbar__brand-sub';
+        sub.textContent = 'FOUNDATION';
+        brand.appendChild(sub);
+      }
+    }
+    if (!sub || sub.__hofWired) return;
+    sub.__hofWired = true;
+    sub.style.cursor = 'pointer';
+    sub.style.userSelect = 'none';
+    sub.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const now = Date.now();
+      taps.push(now);
+      taps = taps.filter(t => now - t <= THRESHOLD);
+      if (taps.length >= 3) { taps = []; goAdmin(); }
+    }, true);
+  }
+
+  function wireBrandLongPress() {
+    const brand = document.querySelector('.navbar__brand');
+    if (!brand || brand.__hofLongPress) return;
+    brand.__hofLongPress = true;
+    let timer = null;
+    const start = (e) => { if (timer) clearTimeout(timer); timer = setTimeout(() => { goAdmin(e); }, 1000); };
+    const cancel = () => { if (timer) { clearTimeout(timer); timer = null; } };
+    brand.addEventListener('mousedown', start);
+    brand.addEventListener('touchstart', start, { passive: true });
+    brand.addEventListener('mouseup', cancel);
+    brand.addEventListener('mouseleave', cancel);
+    brand.addEventListener('touchend', cancel);
+    brand.addEventListener('touchcancel', cancel);
+  }
+
+  document.addEventListener('keydown', (e) => {
+    const combo = (e.ctrlKey || e.altKey) && e.shiftKey && (e.key === 'A' || e.key === 'a');
+    if (combo) goAdmin(e);
+  });
+
+  function wireLogoHotspot() {
+    const logo = document.querySelector('.navbar__brand svg, .navbar__brand img');
+    if (!logo || logo.__hofHot) return;
+    logo.__hofHot = true;
+    let taps = [];
+    const THRESHOLD = 1200;
+    logo.addEventListener('click', (e) => {
+      const now = Date.now();
+      taps.push(now);
+      taps = taps.filter(t => now - t <= THRESHOLD);
+      if (taps.length >= 3) { taps = []; goAdmin(e); }
+    }, true);
+  }
+
+  const attach = () => { wireFoundationTripleTap(); wireBrandLongPress(); wireLogoHotspot(); };
+  if (document.body) attach();
+  else document.addEventListener('DOMContentLoaded', attach);
+  setTimeout(attach, 600);
+})();
+
+/* ---- 3. FLOATING LIVE CHAT (compact, exact 3-message flow) ---- */
+(function buildLiveChat() {
+  if (window.__hofChatBuilt) return;
+  window.__hofChatBuilt = true;
+
+  const STORAGE_KEY = 'hof_chat_thread';
+  const css = document.createElement('style');
+  css.textContent = `
+    #hof-chat-btn {
+      position: fixed; right: 16px; bottom: 16px; z-index: 2147483000;
+      width: 52px; height: 52px; border-radius: 50%;
+      background: linear-gradient(135deg, #0B1F3A 0%, #16305A 100%);
+      color: #C8A95E; border: 2px solid #C8A95E;
+      box-shadow: 0 8px 22px rgba(11,31,58,0.45);
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      font-size: 22px; transition: transform 200ms ease, box-shadow 200ms ease;
+      font-family: 'Inter', -apple-system, sans-serif;
+    }
+    #hof-chat-btn:hover { transform: scale(1.06); box-shadow: 0 12px 30px rgba(11,31,58,0.55); }
+    #hof-chat-btn .hof-chat-dot { position: absolute; top: 6px; right: 6px; width: 10px; height: 10px; background: #0E7C5A; border-radius: 50%; border: 2px solid #FDFBF7; }
+    #hof-chat-panel {
+      position: fixed; right: 16px; bottom: 80px; z-index: 2147483000;
+      width: 300px; max-width: calc(100vw - 24px);
+      height: 380px; max-height: 58vh;
+      background: #FDFBF7; border: 1px solid #DCE1E8;
+      border-radius: 16px; overflow: hidden;
+      box-shadow: 0 18px 46px rgba(11,31,58,0.35);
+      display: none; flex-direction: column;
+      font-family: 'Inter', -apple-system, sans-serif;
+    }
+    #hof-chat-panel.is-open { display: flex; animation: hofFadeIn 200ms ease both; }
+    @keyframes hofFadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .hof-chat-head { background: linear-gradient(135deg, #0B1F3A 0%, #16305A 100%); color: #FDFBF7; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #C8A95E; }
+    .hof-chat-head__title { font-family: 'Playfair Display', serif; font-size: 0.9rem; font-weight: 700; }
+    .hof-chat-head__sub { font-size: 0.6rem; color: #C8A95E; letter-spacing: 0.08em; text-transform: uppercase; }
+    .hof-chat-close { color: #FDFBF7; font-size: 1.2rem; line-height: 1; padding: 2px 6px; cursor: pointer; background: none; border: none; }
+    .hof-chat-close:hover { color: #C8A95E; }
+    .hof-chat-body { flex: 1; overflow-y: auto; padding: 10px; background: radial-gradient(circle at 100% 0%, rgba(200,169,94,0.10), transparent 60%), radial-gradient(circle at 0% 100%, rgba(11,31,58,0.06), transparent 60%), #FDFBF7; display: flex; flex-direction: column; gap: 8px; }
+    .hof-msg { max-width: 86%; padding: 7px 10px; border-radius: 12px; font-size: 0.78rem; line-height: 1.45; word-wrap: break-word; position: relative; }
+    .hof-msg--bot   { background: #fff; color: #1A2433; border: 1px solid #DCE1E8; align-self: flex-start; border-bottom-left-radius: 4px; }
+    .hof-msg--user  { background: #0B1F3A; color: #FDFBF7; align-self: flex-end; border-bottom-right-radius: 4px; }
+    .hof-msg--agent { background: linear-gradient(135deg,#C8A95E,#E3CB8A); color: #0B1F3A; align-self: flex-start; border-bottom-left-radius: 4px; font-weight: 500; }
+    .hof-msg__name { display: block; font-size: 0.58rem; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.65; margin-bottom: 2px; }
+    .hof-msg__time { display: block; font-size: 0.52rem; opacity: 0.5; margin-top: 3px; text-align: right; }
+    .hof-msg__system { align-self: center; background: rgba(14,124,90,0.10); color: #0E7C5A; font-size: 0.65rem; padding: 3px 9px; border-radius: 999px; font-weight: 600; }
+    .hof-chat-typing { font-size: 0.65rem; color: #5C6B80; padding: 0 12px 4px; font-style: italic; display: none; }
+    .hof-chat-typing.is-on { display: block; }
+    .hof-chat-input { display: flex; gap: 6px; padding: 8px; border-top: 1px solid #DCE1E8; background: #fff; }
+    .hof-chat-input input { flex: 1; padding: 8px 10px; border: 1.5px solid #DCE1E8; border-radius: 999px; font-size: 0.78rem; color: #1A2433; outline: none; }
+    .hof-chat-input input:focus { border-color: #C8A95E; box-shadow: 0 0 0 3px rgba(200,169,94,0.20); }
+    .hof-chat-send { padding: 0 12px; border-radius: 999px; background: #C8A95E; color: #071426; font-weight: 700; font-size: 0.76rem; cursor: pointer; border: none; }
+    .hof-chat-send:disabled { opacity: 0.55; cursor: not-allowed; }
+    @media (max-width: 480px) {
+      #hof-chat-panel { right: 8px; bottom: 74px; width: calc(100vw - 16px); height: 46vh; max-height: 46vh; }
+      #hof-chat-btn { right: 10px; bottom: 10px; width: 48px; height: 48px; font-size: 20px; }
+    }
+  `;
+  document.head.appendChild(css);
+
+  const btn = document.createElement('button');
+  btn.id = 'hof-chat-btn';
+  btn.setAttribute('aria-label', 'Open chat');
+  btn.innerHTML = '💬<span class="hof-chat-dot"></span>';
+
+  const panel = document.createElement('div');
+  panel.id = 'hof-chat-panel';
+  panel.innerHTML = `
+    <div class="hof-chat-head">
+      <div>
+        <div class="hof-chat-head__title">Live Chat</div>
+        <div class="hof-chat-head__sub">Tyler Perry Hope &amp; Foundation</div>
+      </div>
+      <button class="hof-chat-close" aria-label="Close">×</button>
+    </div>
+    <div class="hof-chat-body" id="hof-chat-body"></div>
+    <div class="hof-chat-typing" id="hof-chat-typing">Tom is typing…</div>
+    <div class="hof-chat-input">
+      <input type="text" id="hof-chat-input" placeholder="Type your message…" maxlength="1000">
+      <button class="hof-chat-send" id="hof-chat-send">Send</button>
+    </div>
+  `;
+
+  const mount = () => {
+    if (document.getElementById('hof-chat-btn')) return;
+    document.body.appendChild(btn);
+    document.body.appendChild(panel);
+    wire();
+  };
+  if (document.body) mount();
+  else document.addEventListener('DOMContentLoaded', mount);
+
+  function wire() {
+    const body     = panel.querySelector('#hof-chat-body');
+    const typing   = panel.querySelector('#hof-chat-typing');
+    const input    = panel.querySelector('#hof-chat-input');
+    const sendBtn  = panel.querySelector('#hof-chat-send');
+    const closeBtn = panel.querySelector('.hof-chat-close');
+
+    let threadId = null;
+    let pollTimer = null;
+    let lastId = 0;
+
+    let greeted = false;
+    let askedAgent = false;
+    let agentRequested = false;
+
+    function scrollBottom() { body.scrollTop = body.scrollHeight; }
+    function open() { panel.classList.add('is-open'); scrollBottom(); }
+    function close() { panel.classList.remove('is-open'); }
+    function toggle() { panel.classList.contains('is-open') ? close() : open(); }
+
+    btn.addEventListener('click', toggle);
+    closeBtn.addEventListener('click', close);
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+    function timeNow() {
+      return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function addMsg(msg) {
+      if (msg.sender === 'system') {
+        const el = document.createElement('div');
+        el.className = 'hof-msg__system';
+        el.textContent = msg.body;
+        body.appendChild(el);
+      } else {
+        const el = document.createElement('div');
+        const cls = msg.sender === 'user' ? 'hof-msg--user'
+                  : msg.sender === 'agent' ? 'hof-msg--agent'
+                  : 'hof-msg--bot';
+        el.className = 'hof-msg ' + cls;
+        const name = msg.sender === 'user' ? 'You'
+                   : msg.sender === 'agent' ? (msg.sender_name || 'Adam')
+                   : (msg.sender_name || 'Tom');
+        const t = msg.time || timeNow();
+        el.innerHTML = `<span class="hof-msg__name">${escapeHtml(name)}</span>${escapeHtml(msg.body)}<span class="hof-msg__time">${escapeHtml(t)}</span>`;
+        body.appendChild(el);
+      }
+      scrollBottom();
+    }
+
+    function showTyping(on, who) {
+      typing.textContent = (who || 'Tom') + ' is typing…';
+      typing.classList.toggle('is-on', !!on);
+    }
+
+    const MSG_HELLO = "Hi, I'm Tom, how can I help you?";
+    const MSG_ASK   = "Would you like to talk to a live agent?";
+    const MSG_SOON  = "An agent will be with you shortly.";
+
+    function looksLikeYes(text) {
+      return /\b(yes|yeah|yep|sure|ok|okay|please|agent|live\s*agent|human|talk|speak|connect|representative|someone)\b/i.test(text || '');
+    }
+
+    function nextBotReply(userText) {
+      if (agentRequested) return null;
+      if (!greeted) {
+        greeted = true;
+        return { who: 'Tom', body: MSG_HELLO };
+      }
+      if (askedAgent && looksLikeYes(userText)) {
+        agentRequested = true;
+        return { who: 'Tom', body: MSG_SOON };
+      }
+      if (!askedAgent) {
+        askedAgent = true;
+        return { who: 'Tom', body: MSG_ASK };
+      }
+      agentRequested = true;
+      return { who: 'Tom', body: MSG_SOON };
+    }
+
+    async function loadThread() {
+      if (!threadId || typeof API === 'undefined') return;
+      try {
+        const data = await API.get(`/api/chat/thread/${threadId}`);
+        const msgs = data.messages || [];
+        if (msgs.length < lastId) { body.innerHTML = ''; lastId = 0; }
+        msgs.forEach(m => {
+          if (m.id > lastId) {
+            if (m.sender === 'agent' && m.body === 'Live agent added') {
+              addMsg({ sender: 'system', body: 'Live agent joined — Adam' });
+              agentRequested = true;
+            } else if (m.sender === 'agent') {
+              addMsg({
+                sender: 'agent',
+                sender_name: 'Adam',
+                body: m.body,
+                time: m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : timeNow()
+              });
+            } else {
+              addMsg({
+                sender: m.sender,
+                sender_name: m.sender_name || (m.sender === 'user' ? 'You' : 'Tom'),
+                body: m.body,
+                time: m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : timeNow()
+              });
+            }
+            lastId = m.id;
+          }
+        });
+      } catch (_) {}
+    }
+
+    function startPolling() {
+      if (pollTimer) return;
+      pollTimer = setInterval(loadThread, 2500);
+    }
+
+    async function sendMessage() {
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      addMsg({ sender: 'user', body: text, time: timeNow() });
+
+      if (typeof API === 'undefined') {
+        const r = nextBotReply(text);
+        if (!r) return;
+        showTyping(true, r.who);
+        setTimeout(() => {
+          showTyping(false);
+          addMsg({ sender: 'adam', sender_name: r.who, body: r.body, time: timeNow() });
+        }, 700);
+        return;
+      }
+
+      sendBtn.disabled = true;
+      try {
+        if (!threadId) {
+          const start = await API.post('/api/chat/start', {});
+          threadId = start.thread_id;
+          try { localStorage.setItem(STORAGE_KEY, String(threadId)); } catch (_) {}
+          await loadThread();
+        }
+        await API.post(`/api/chat/thread/${threadId}/message`, { body: text });
+        await loadThread();
+
+        try {
+          const t = await API.get(`/api/chat/thread/${threadId}`);
+          const messages = t.messages || [];
+          const last = messages[messages.length - 1];
+          const lastSender = last ? last.sender : null;
+          if (lastSender !== 'adam' && lastSender !== 'agent') {
+            const r = nextBotReply(text);
+            if (r) {
+              showTyping(true, r.who);
+              setTimeout(() => {
+                showTyping(false);
+                addMsg({ sender: 'adam', sender_name: r.who, body: r.body, time: timeNow() });
+              }, 700);
+            }
+          }
+        } catch (_) {}
+      } catch (err) {
+        const r = nextBotReply(text);
+        if (r) {
+          showTyping(true, r.who);
+          setTimeout(() => {
+            showTyping(false);
+            addMsg({ sender: 'adam', sender_name: r.who, body: r.body, time: timeNow() });
+          }, 700);
+        }
+      } finally {
+        sendBtn.disabled = false;
+      }
+    }
+
+    sendBtn.addEventListener('click', sendMessage);
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') sendMessage(); });
+
+    (async function restore() {
+      let stored = null;
+      try { stored = localStorage.getItem(STORAGE_KEY); } catch (_) {}
+      if (!stored || typeof API === 'undefined') return;
+      threadId = stored;
+      try {
+        await loadThread();
+        startPolling();
+      } catch (_) {
+        threadId = null;
+        try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+      }
+    })();
+
+    btn.addEventListener('click', () => { if (threadId) startPolling(); });
+
+    btn.addEventListener('click', () => {
+      if (greeted) return;
+      greeted = true;
+      if (body.children.length === 0) {
+        addMsg({ sender: 'adam', sender_name: 'Tom', body: MSG_HELLO, time: timeNow() });
+      }
+    });
+  }
+})();
+
+/* ---- 4. PAGE INIT ---- */
+document.addEventListener('DOMContentLoaded', async () => {
+  const toggle = document.getElementById('navToggle');
+  const links  = document.getElementById('navLinks');
+  if (toggle && links) {
+    toggle.addEventListener('click', () => { links.classList.toggle('is-open'); });
+    links.querySelectorAll('a').forEach(a => {
+      a.addEventListener('click', () => links.classList.remove('is-open'));
+    });
+  }
+
+  const yearEl = document.getElementById('year');
+  if (yearEl) yearEl.textContent = new Date().getFullYear();
+
+  const revealEls = document.querySelectorAll('.reveal');
+  if (revealEls.length) {
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(entries => {
+        entries.forEach(e => {
+          if (e.isIntersecting) {
+            e.target.classList.add('is-visible');
+            io.unobserve(e.target);
+          }
+        });
+      }, { threshold: 0.12 });
+      revealEls.forEach(el => io.observe(el));
+    } else {
+      revealEls.forEach(el => el.classList.add('is-visible'));
+    }
+  }
+
+  if (typeof API !== 'undefined') {
+    await loadAnnouncement();
+    await loadContactInfo();
+    await refreshNavAuthState();
+  }
+});
+
+async function loadAnnouncement() {
+  const box = document.getElementById('announcement');
+  if (!box) return;
+  try {
+    const data = await API.get('/api/public/announcement');
+    if (data && data.announcement && data.announcement.title) {
+      const a = data.announcement;
+      box.innerHTML = `<strong>${esc(a.title)}</strong> — ${esc(a.body || '')}`;
+      box.classList.remove('hidden');
+    }
+  } catch (_) {}
+}
+
+async function loadContactInfo() {
+  try {
+    const data = await API.get('/api/public/contact');
+    const info = data.contact || {};
+    const set = (id, value) => {
+      const el = document.getElementById(id);
+      if (el && value) el.textContent = value;
+    };
+    set('contactEmail', info.email);
+    set('contactPhone', info.phone);
+    set('contactAddress', info.address);
+    const fc = document.getElementById('footerContact');
+    if (fc) {
+      const parts = [];
+      parts.push(`Email: ${info.email || 'tylerperrystudioff@gmail.com'}`);
+      parts.push(`Phone: ${info.phone || '7788638262'}`);
+      parts.push(`Address: ${info.address || '1 Tyler Perry Studio Way, Atlanta, GA 30310'}`);
+      fc.innerHTML = parts.map(esc).join('<br>');
+    }
+  } catch (_) {}
+}
+
+async function refreshNavAuthState() {
+  try {
+    const me = await API.get('/api/auth/me');
+    if (!me || !me.user) return;
+    const isAdmin = me.user.role === 'admin' || me.user.role === 'superadmin';
+    const replace = (id, html) => {
+      const el = document.getElementById(id);
+      if (el) el.outerHTML = html;
+    };
+    const dashHref = isAdmin ? './admin.html' : './dashboard.html';
+    const dashLabel = isAdmin ? 'Admin' : 'Dashboard';
+    replace('navLogin', `<a href="${dashHref}" class="btn btn--outline-light btn--sm" id="navLogin">${dashLabel}</a>`);
+    replace('navRegister', `<button class="btn btn--primary btn--sm" id="navRegister" onclick="logoutAndRedirect()">Log Out</button>`);
+    replace('navLoginDesktop', `<a href="${dashHref}" class="btn btn--outline-light btn--sm" id="navLoginDesktop">${dashLabel}</a>`);
+    replace('navRegisterDesktop', `<button class="btn btn--primary btn--sm" id="navRegisterDesktop" onclick="logoutAndRedirect()">Log Out</button>`);
+  } catch (_) {}
+}
+
+async function logoutAndRedirect() {
+  try { await API.post('/api/auth/logout', {}); } catch (_) {}
+  window.location.href = './index.html';
+}

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Log In — Tyler Perry Hope &amp; Foundation</title>
+  <link rel="icon" href="./images/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/variables.css">
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/components.css">
+  <link rel="stylesheet" href="./css/pages.css">
+  <style>
+    .reset-panel { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--grey-border); display: none; }
+    .reset-panel.is-open { display: block; animation: fadeUp .4s ease both; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .code-input { letter-spacing: 0.5em; font-size: 1.2rem; text-align: center; font-family: 'Courier New', monospace; font-weight: 700; color: var(--navy); }
+    .dev-code { background: var(--grey-bg); border: 1px dashed var(--gold); border-radius: 8px; padding: 10px 14px; font-size: 0.85rem; color: var(--navy); margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <header class="navbar">
+    <div class="navbar__inner">
+      <a href="./index.html" class="navbar__brand">
+        <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect width="48" height="48" rx="10" fill="#0B1F3A"/>
+          <path d="M14 12v24M34 12v24M14 24h20" stroke="#C8A95E" stroke-width="3.5" stroke-linecap="round"/>
+          <circle cx="24" cy="24" r="4" fill="#C8A95E"/>
+        </svg>
+        <span>Tyler Perry Hope &amp; Foundation<span class="navbar__brand-sub">Foundation</span></span>
+      </a>
+      <nav class="navbar__links" id="navLinks">
+        <a href="./index.html">Home</a>
+        <a href="./charity.html">Charity</a>
+        <a href="./loans.html">Loans</a>
+        <a href="./about.html">About</a>
+        <a href="./tracking.html">Track</a>
+        <a href="./contact.html">Contact</a>
+      </nav>
+      <div class="navbar__actions">
+        <button class="navbar__toggle" id="navToggle" aria-label="Menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="auth">
+    <div class="auth__card">
+      <h1 class="auth__title">Welcome back</h1>
+      <p class="auth__subtitle">Log in to manage your applications.</p>
+
+      <form id="loginForm" novalidate>
+        <div class="form__row">
+          <label class="form__label" for="loginEmail">Email address <span class="req">*</span></label>
+          <input class="form__input" type="email" id="loginEmail" name="email" required autocomplete="username">
+          <span class="form__error">Please enter a valid email.</span>
+        </div>
+        <div class="form__row">
+          <label class="form__label" for="loginPassword">Password <span class="req">*</span></label>
+          <input class="form__input" type="password" id="loginPassword" name="password" required autocomplete="current-password">
+          <span class="form__error">Please enter your password.</span>
+        </div>
+        <button type="submit" class="btn btn--primary btn--full btn--lg" id="loginSubmitBtn">Log In</button>
+        <div id="loginMessage" class="mt-4"></div>
+      </form>
+
+      <p class="auth__alt"><a href="#" id="showResetLink">Reset password</a></p>
+
+      <div class="reset-panel" id="resetPanel">
+        <h3 style="font-family:var(--font-heading);font-size:1.05rem;color:var(--navy);margin-bottom:10px;">Reset your password</h3>
+        <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:12px;">Enter your email and we will send you a 6-digit reset code.</p>
+        <div class="form__row">
+          <label class="form__label" for="resetEmailInput">Email address <span class="req">*</span></label>
+          <input class="form__input" type="email" id="resetEmailInput" autocomplete="email">
+        </div>
+        <button type="button" class="btn btn--outline btn--full" id="sendResetCodeBtn">Send reset code</button>
+        <div id="resetSendMsg" class="mt-4"></div>
+
+        <div id="resetStep2" class="hidden" style="margin-top:16px;">
+          <div class="form__row">
+            <label class="form__label" for="resetCodeInput">6-digit code <span class="req">*</span></label>
+            <input class="form__input code-input" type="text" id="resetCodeInput" maxlength="6" inputmode="numeric" placeholder="000000" autocomplete="one-time-code">
+          </div>
+          <div class="form__row">
+            <label class="form__label" for="resetNewPassword">New password <span class="req">*</span></label>
+            <input class="form__input" type="password" id="resetNewPassword" minlength="8" autocomplete="new-password">
+            <span class="form__hint">At least 8 characters.</span>
+          </div>
+          <div class="form__row">
+            <label class="form__label" for="resetNewPasswordConfirm">Confirm new password <span class="req">*</span></label>
+            <input class="form__input" type="password" id="resetNewPasswordConfirm" autocomplete="new-password">
+          </div>
+          <button type="button" class="btn btn--primary btn--full" id="submitResetBtn">Update password</button>
+          <div id="resetSubmitMsg" class="mt-4"></div>
+          <div id="resetDevCodeBox" class="dev-code hidden"></div>
+        </div>
+      </div>
+
+      <p class="auth__alt">Don't have an account? <a href="./register.html">Create one</a></p>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer__bottom">
+        <span>© <span id="year"></span> Tyler Perry Hope &amp; Foundation.</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./js/utils.js"></script>
+  <script src="./js/main.js"></script>
+  <script src="./js/auth.js"></script>
+  <script>
+    (function () {
+      var showResetLink = document.getElementById('showResetLink');
+      var resetPanel = document.getElementById('resetPanel');
+      showResetLink.addEventListener('click', function (e) { e.preventDefault(); resetPanel.classList.toggle('is-open'); });
+
+      document.getElementById('sendResetCodeBtn').addEventListener('click', async function () {
+        var btn = this; var msg = document.getElementById('resetSendMsg');
+        var email = document.getElementById('resetEmailInput').value.trim().toLowerCase();
+        setMessage(msg, '', 'info');
+        if (!/^\S+@\S+\.\S+$/.test(email)) { setMessage(msg, 'Please enter a valid email.', 'error'); return; }
+        btn.disabled = true; btn.textContent = 'Sending…';
+        try {
+          var res = await API.post('/api/auth/forgot-password', { email: email });
+          setMessage(msg, res.message || 'If that email is registered, a 6-digit reset code has been sent.', 'success');
+          var devBox = document.getElementById('resetDevCodeBox');
+          if (res.devCode) { devBox.classList.remove('hidden'); devBox.innerHTML = 'Reset code (email not configured on this server): <strong>' + res.devCode + '</strong>'; }
+          else { devBox.classList.add('hidden'); }
+          document.getElementById('resetStep2').classList.remove('hidden');
+        } catch (err) { setMessage(msg, err.message || 'Could not send reset code.', 'error'); }
+        finally { btn.disabled = false; btn.textContent = 'Send reset code'; }
+      });
+
+      document.getElementById('submitResetBtn').addEventListener('click', async function () {
+        var btn = this; var msg = document.getElementById('resetSubmitMsg');
+        var email = document.getElementById('resetEmailInput').value.trim().toLowerCase();
+        var code = document.getElementById('resetCodeInput').value.trim();
+        var pwd = document.getElementById('resetNewPassword').value;
+        var pwd2 = document.getElementById('resetNewPasswordConfirm').value;
+        setMessage(msg, '', 'info');
+        if (!/^\d{6}$/.test(code)) { setMessage(msg, 'Enter the 6-digit code.', 'error'); return; }
+        if (pwd.length < 8) { setMessage(msg, 'Password must be at least 8 characters.', 'error'); return; }
+        if (pwd !== pwd2) { setMessage(msg, 'Passwords do not match.', 'error'); return; }
+        btn.disabled = true; btn.textContent = 'Updating…';
+        try {
+          await API.post('/api/auth/reset-password', { email: email, code: code, password: pwd, password_confirm: pwd2 });
+          setMessage(msg, 'Password updated. You can log in now.', 'success');
+          showToast('Password updated.', 'success');
+          document.getElementById('resetStep2').classList.add('hidden');
+        } catch (err) { setMessage(msg, err.message || 'Could not reset password.', 'error'); }
+        finally { btn.disabled = false; btn.textContent = 'Update password'; }
+      });
+    })();
+  </script>
+</body>
+</html>

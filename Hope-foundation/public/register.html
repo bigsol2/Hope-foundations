@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Account — Tyler Perry Hope &amp; Foundation</title>
+  <link rel="icon" href="./images/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/variables.css">
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/components.css">
+  <link rel="stylesheet" href="./css/pages.css">
+</head>
+<body>
+  <header class="navbar">
+    <div class="navbar__inner">
+      <a href="./index.html" class="navbar__brand">
+        <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect width="48" height="48" rx="10" fill="#0B1F3A"/>
+          <path d="M14 12v24M34 12v24M14 24h20" stroke="#C8A95E" stroke-width="3.5" stroke-linecap="round"/>
+          <circle cx="24" cy="24" r="4" fill="#C8A95E"/>
+        </svg>
+        <span>Tyler Perry Hope &amp; Foundation<span class="navbar__brand-sub">Foundation</span></span>
+      </a>
+      <nav class="navbar__links" id="navLinks">
+        <a href="./index.html">Home</a>
+        <a href="./charity.html">Charity</a>
+        <a href="./loans.html">Loans</a>
+        <a href="./about.html">About</a>
+        <a href="./tracking.html">Track</a>
+        <a href="./contact.html">Contact</a>
+      </nav>
+      <div class="navbar__actions">
+        <button class="navbar__toggle" id="navToggle" aria-label="Menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="auth">
+    <div class="auth__card">
+      <h1 class="auth__title">Create your account</h1>
+      <p class="auth__subtitle">Register to submit and track applications.</p>
+
+      <form id="registerForm" novalidate>
+        <div class="form__row">
+          <label class="form__label" for="regFullName">Full name <span class="req">*</span></label>
+          <input class="form__input" type="text" id="regFullName" name="full_name" required autocomplete="name">
+          <span class="form__error">Please enter your full name.</span>
+        </div>
+        <div class="form__row">
+          <label class="form__label" for="regEmail">Email address <span class="req">*</span></label>
+          <input class="form__input" type="email" id="regEmail" name="email" required autocomplete="email">
+          <span class="form__error">Please enter a valid email.</span>
+        </div>
+        <div class="form__row">
+          <label class="form__label" for="regPhone">Phone number</label>
+          <input class="form__input" type="tel" id="regPhone" name="phone" autocomplete="tel">
+        </div>
+        <div class="form__row">
+          <label class="form__label" for="regPassword">Password <span class="req">*</span></label>
+          <input class="form__input" type="password" id="regPassword" name="password" required minlength="8" autocomplete="new-password">
+          <span class="form__hint">At least 8 characters.</span>
+          <span class="form__error">Password must be at least 8 characters.</span>
+        </div>
+        <div class="form__row">
+          <label class="form__label" for="regPasswordConfirm">Confirm password <span class="req">*</span></label>
+          <input class="form__input" type="password" id="regPasswordConfirm" name="password_confirm" required autocomplete="new-password">
+          <span class="form__error">Passwords do not match.</span>
+        </div>
+        <button type="submit" class="btn btn--primary btn--full btn--lg" id="registerSubmitBtn">Create Account</button>
+        <div id="registerMessage" class="mt-4"></div>
+      </form>
+
+      <p class="auth__alt">Already have an account? <a href="./login.html">Log in</a></p>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer__bottom">
+        <span>© <span id="year"></span> Tyler Perry Hope &amp; Foundation.</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./js/utils.js"></script>
+  <script src="./js/main.js"></script>
+  <script src="./js/auth.js"></script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+# ============================================================
+# Render deployment configuration — Tyler Perry Hope & Foundation
+# ============================================================
+
+services:
+  - type: web
+    name: tyler-perry-hope-foundation
+    env: node
+    plan: starter
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: JWT_SECRET
+        generateValue: true
+      - key: COOKIE_NAME
+        value: hof_token
+      - key: PUBLIC_URL
+        sync: false
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: 587
+      - key: SMTP_SECURE
+        value: false
+      - key: SMTP_USER
+        value: tylerperrystudioff@gmail.com
+      - key: SMTP_FROM
+        value: tylerperrystudioff@gmail.com
+      - key: CONTACT_TO
+        value: tylerperrystudioff@gmail.com
+      - key: SMTP_PASS
+        sync: false
+    # Uncomment only on a paid plan with persistent disk:
+    # disk:
+    #   name: hof-data
+    #   mountPath: /data
+    #   sizeGB: 1

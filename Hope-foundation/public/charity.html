@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Charity Assistance — Tyler Perry Hope &amp; Foundation</title>
+  <link rel="icon" href="./images/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/variables.css">
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/components.css">
+  <link rel="stylesheet" href="./css/pages.css">
+  <style>
+    .wizard { max-width: 720px; margin: 0 auto; position: relative; z-index: 1; }
+    .wizard__step { display: none; position: relative; z-index: 2; }
+    .wizard__step.is-active { display: block; animation: fadeUp .5s ease both; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+    .wizard__tabs { display: flex; gap: 8px; margin-bottom: 20px; }
+    .wizard__tab { flex: 1; padding: 12px 14px; border-radius: 10px; border: 1.5px solid var(--grey-border); background: #fff; font-weight: 600; font-size: 0.875rem; color: var(--text-muted); cursor: pointer; text-align: center; transition: all 200ms ease; }
+    .wizard__tab:hover { border-color: var(--gold); }
+    .wizard__tab.is-active { border-color: var(--gold); color: var(--navy); background: linear-gradient(135deg, rgba(200,169,94,0.14), rgba(200,169,94,0.06)); box-shadow: 0 4px 12px rgba(200,169,94,0.20); }
+    .phone-row { display: flex; gap: 8px; }
+    .phone-row select { flex: 0 0 150px; }
+    .code-input { letter-spacing: 0.5em; font-size: 1.35rem; text-align: center; font-family: 'Courier New', monospace; font-weight: 700; color: var(--navy); }
+    .note { background: linear-gradient(135deg, rgba(14,124,90,0.12), rgba(200,169,94,0.08)); border-left: 3px solid var(--emerald); padding: 12px 16px; border-radius: 8px; font-size: 0.85rem; color: var(--text-muted); line-height: 1.65; margin-bottom: 20px; }
+    .dev-code { background: var(--grey-bg); border: 1px dashed var(--gold); border-radius: 8px; padding: 10px 14px; font-size: 0.85rem; color: var(--navy); margin-top: 12px; }
+    .dob-row { display: grid; grid-template-columns: 1fr 1.4fr 1.2fr; gap: 8px; }
+    .dob-row select, .dob-row input { width: 100%; padding: 10px 12px; border: 1.5px solid var(--grey-border); border-radius: 10px; background: #fff; font-size: 0.9rem; color: var(--text); }
+    .dob-row select:focus, .dob-row input:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(200,169,94,0.20); }
+    .dob-hint { font-size: 0.75rem; color: var(--text-muted); margin-top: 6px; }
+    .wizard-wrap { position: relative; padding: 32px; border-radius: var(--radius-xl); overflow: hidden; isolation: isolate; border: 1px solid var(--grey-border); box-shadow: var(--shadow-md); background: #fff; }
+    .perspective-bg { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+    .perspective-bg__slide { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0; transform: translateX(30px) scale(1.03); transition: opacity 900ms ease, transform 1200ms cubic-bezier(0.22, 1, 0.36, 1); }
+    .perspective-bg__slide.is-active { opacity: 1; transform: translateX(0) scale(1); }
+    .perspective-bg__slide.is-leaving { opacity: 0; transform: translateX(-30px) scale(1.03); }
+    .perspective-bg__content { width: 100%; text-align: center; font-family: var(--font-heading); font-size: 2.6rem; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; color: var(--emerald); opacity: 0.13; user-select: none; }
+    .perspective-bg__sub { display: block; font-family: var(--font-body); font-size: 0.85rem; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; margin-top: 10px; color: var(--gold-dark); opacity: 0.9; }
+    .wizard-wrap .perspective-bg { background: radial-gradient(circle at 85% 15%, rgba(14, 124, 90, 0.22), transparent 55%), radial-gradient(circle at 15% 85%, rgba(200, 169, 94, 0.26), transparent 55%), linear-gradient(135deg, #fdfbf7 0%, #f1f5f2 100%); }
+    .wizard-wrap > *:not(.perspective-bg) { position: relative; z-index: 2; }
+    .success { text-align: center; padding: 48px 24px; animation: fadeUp .5s ease both; }
+    .success__icon { width: 88px; height: 88px; border-radius: 50%; background: linear-gradient(135deg, var(--emerald), #0E7C5A); color: #fff; font-size: 2.4rem; font-weight: 700; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; box-shadow: 0 12px 32px rgba(14,124,90,0.35); animation: successPop .5s ease both; }
+    @keyframes successPop { 0% { transform: scale(0.3); opacity: 0; } 70% { transform: scale(1.10); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+    .success__title { font-family: var(--font-heading); font-size: 1.8rem; color: var(--navy); margin-bottom: 8px; }
+    .success__text { font-size: 0.95rem; color: var(--text-muted); line-height: 1.7; max-width: 480px; margin: 0 auto 20px; }
+    .success__ref { display: inline-block; background: var(--grey-bg); border: 1px dashed var(--gold); padding: 12px 22px; border-radius: 12px; font-family: 'Courier New', monospace; font-weight: 700; font-size: 1rem; color: var(--navy); letter-spacing: 0.05em; margin-bottom: 24px; }
+    .success__actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    @media (max-width: 640px) { .wizard-wrap { padding: 20px; } .perspective-bg__content { font-size: 1.8rem; } .phone-row select { flex: 0 0 120px; } .dob-row { grid-template-columns: 1fr 1fr; } .dob-row select:last-child { grid-column: 1 / -1; } }
+    @media (prefers-reduced-motion: reduce) { .perspective-bg__slide { transition: none; } .wizard__step.is-active, .success, .success__icon { animation: none; } }
+  </style>
+</head>
+<body>
+
+  <header class="navbar">
+    <div class="navbar__inner">
+      <a href="./index.html" class="navbar__brand">
+        <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect width="48" height="48" rx="10" fill="#0B1F3A"/>
+          <path d="M14 12v24M34 12v24M14 24h20" stroke="#C8A95E" stroke-width="3.5" stroke-linecap="round"/>
+          <circle cx="24" cy="24" r="4" fill="#C8A95E"/>
+        </svg>
+        <span>Tyler Perry Hope &amp; Foundation<span class="navbar__brand-sub">Foundation</span></span>
+      </a>
+      <nav class="navbar__links" id="navLinks">
+        <a href="./index.html">Home</a>
+        <a href="./charity.html" class="is-active">Charity</a>
+        <a href="./loans.html">Loans</a>
+        <a href="./about.html">About</a>
+        <a href="./tracking.html">Track</a>
+        <a href="./contact.html">Contact</a>
+        <a href="./login.html" class="btn btn--outline-light btn--sm" id="navLogin">Log In</a>
+        <a href="./register.html" class="btn btn--primary btn--sm" id="navRegister">Register</a>
+      </nav>
+      <div class="navbar__actions">
+        <a href="./login.html" class="btn btn--outline-light btn--sm" id="navLoginDesktop">Log In</a>
+        <a href="./register.html" class="btn btn--primary btn--sm" id="navRegisterDesktop">Register</a>
+        <button class="navbar__toggle" id="navToggle" aria-label="Menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="page-header">
+    <div class="container">
+      <h1 class="page-header__title">Charity Assistance</h1>
+      <p class="page-header__lead">Create your account, verify it, tell us about your circumstances, and submit your application.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="wizard-wrap">
+        <div class="perspective-bg" aria-hidden="true">
+          <div class="perspective-bg__slide is-active"><div class="perspective-bg__content">Charity &amp; Care<span class="perspective-bg__sub">Dignity First</span></div></div>
+          <div class="perspective-bg__slide"><div class="perspective-bg__content">Hope Delivered<span class="perspective-bg__sub">Help When Needed</span></div></div>
+          <div class="perspective-bg__slide"><div class="perspective-bg__content">Community Support<span class="perspective-bg__sub">Reviewed With Care</span></div></div>
+          <div class="perspective-bg__slide"><div class="perspective-bg__content">Honest Review<span class="perspective-bg__sub">Every Application</span></div></div>
+        </div>
+
+        <div class="wizard" id="charityWizard">
+          <!-- STEP 1 -->
+          <div class="wizard__step is-active" id="cStep1">
+            <div class="form__section">
+              <h3 class="form__section-title">Step 1 — Verify your contact</h3>
+              <p style="font-size:0.9rem;color:var(--text-muted);margin-bottom:16px;">Choose how you want to receive your 6-digit verification code.</p>
+              <div class="wizard__tabs">
+                <button type="button" class="wizard__tab is-active" data-channel="email">Email</button>
+                <button type="button" class="wizard__tab" data-channel="phone">Phone</button>
+              </div>
+              <div id="cEmailWrap">
+                <div class="form__row">
+                  <label class="form__label" for="cSignupEmail">Email address <span class="req">*</span></label>
+                  <input class="form__input" type="email" id="cSignupEmail" placeholder="you@example.com" autocomplete="email">
+                  <span class="form__hint">We will send a 6-digit code to this email.</span>
+                </div>
+              </div>
+              <div id="cPhoneWrap" class="hidden">
+                <div class="form__row">
+                  <label class="form__label" for="cSignupPhone">Phone number <span class="req">*</span></label>
+                  <div class="phone-row">
+                    <select class="form__select" id="cCountryCode" aria-label="Country code">
+                      <option value="+1" selected>+1 — US/CA</option>
+                      <option value="+44">+44 — UK</option>
+                      <option value="+234">+234 — Nigeria</option>
+                      <option value="+233">+233 — Ghana</option>
+                      <option value="+27">+27 — South Africa</option>
+                      <option value="+254">+254 — Kenya</option>
+                      <option value="+91">+91 — India</option>
+                      <option value="+86">+86 — China</option>
+                      <option value="+81">+81 — Japan</option>
+                      <option value="+61">+61 — Australia</option>
+                      <option value="+49">+49 — Germany</option>
+                      <option value="+33">+33 — France</option>
+                      <option value="+39">+39 — Italy</option>
+                      <option value="+34">+34 — Spain</option>
+                      <option value="+55">+55 — Brazil</option>
+                      <option value="+52">+52 — Mexico</option>
+                      <option value="+971">+971 — UAE</option>
+                      <option value="+966">+966 — Saudi Arabia</option>
+                      <option value="+63">+63 — Philippines</option>
+                      <option value="+62">+62 — Indonesia</option>
+                      <option value="+60">+60 — Malaysia</option>
+                      <option value="+65">+65 — Singapore</option>
+                      <option value="+880">+880 — Bangladesh</option>
+                      <option value="+92">+92 — Pakistan</option>
+                      <option value="+20">+20 — Egypt</option>
+                      <option value="+212">+212 — Morocco</option>
+                      <option value="+7">+7 — Russia</option>
+                    </select>
+                    <input class="form__input" type="tel" id="cSignupPhone" placeholder="000-000-0000" autocomplete="tel" inputmode="tel">
+                  </div>
+                  <span class="form__hint">Format: 000-000-0000 (digits and dashes only).</span>
+                </div>
+              </div>
+              <div class="form__footer">
+                <button type="button" class="btn btn--primary btn--lg" id="cSendCodeBtn">Send verification code</button>
+                <a href="./login.html" class="btn btn--outline btn--lg">I already have an account</a>
+              </div>
+              <div id="cStep1Msg" class="mt-4"></div>
+            </div>
+          </div>
+
+          <!-- STEP 2 -->
+          <div class="wizard__step" id="cStep2">
+            <div class="form__section">
+              <h3 class="form__section-title">Step 2 — Enter your code</h3>
+              <p style="font-size:0.9rem;color:var(--text-muted);margin-bottom:16px;">We sent a 6-digit code to <strong id="cCodeSentTo">your contact</strong>. It expires in 10 minutes.</p>
+              <div class="form__row">
+                <label class="form__label" for="cVerifyCode">6-digit code <span class="req">*</span></label>
+                <input class="form__input code-input" type="text" id="cVerifyCode" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" placeholder="000000" autocomplete="one-time-code">
+              </div>
+              <div class="form__footer">
+                <button type="button" class="btn btn--primary btn--lg" id="cVerifyCodeBtn">Verify code</button>
+                <button type="button" class="btn btn--outline btn--lg" id="cBackToStep1Btn">Change email / phone</button>
+              </div>
+              <div id="cStep2Msg" class="mt-4"></div>
+              <div id="cDevCodeBox" class="dev-code hidden"></div>
+            </div>
+          </div>
+
+          <!-- STEP 3 -->
+          <div class="wizard__step" id="cStep3">
+            <div class="form__section">
+              <h3 class="form__section-title">Step 3 — Create your login</h3>
+              <div class="note">
+                <strong>Note:</strong> Your SSN is collected as a 9-digit number only — no images.
+                It is stored securely and visible only to authorized reviewers on the admin page.
+              </div>
+              <div class="form__row">
+                <label class="form__label" for="cFullName">Full name <span class="req">*</span></label>
+                <input class="form__input" type="text" id="cFullName" autocomplete="name">
+              </div>
+              <div class="form__row">
+                <label class="form__label" for="cAddress">Residential address <span class="req">*</span></label>
+                <input class="form__input" type="text" id="cAddress" autocomplete="street-address">
+              </div>
+              <div class="form__row">
+                <label class="form__label">Date of birth <span class="req">*</span></label>
+                <div class="dob-row">
+                  <select id="cDobDay" aria-label="Day"><option value="">Day</option></select>
+                  <select id="cDobMonth" aria-label="Month"><option value="">Month</option></select>
+                  <select id="cDobYear" aria-label="Year"><option value="">Year</option></select>
+                </div>
+                <div class="dob-hint">You must be at least 18 years old.</div>
+              </div>
+              <div class="form__row">
+                <label class="form__label" for="cEmail">Email address <span class="req">*</span></label>
+                <input class="form__input" type="email" id="cEmail" autocomplete="email">
+                <span class="form__hint">Used to log in and for notifications.</span>
+              </div>
+              <div class="form__row">
+                <label class="form__label" for="cSSN">SSN (9 digits) <span class="req">*</span></label>
+                <input class="form__input" type="text" id="cSSN" maxlength="11" placeholder="000-00-0000" inputmode="numeric" autocomplete="off" style="letter-spacing:.25em;font-family:'Courier New',monospace;font-weight:600;color:var(--navy);">
+                <span class="form__hint">Numbers only. Spaces and dashes are added automatically.</span>
+              </div>
+              <div class="form__grid">
+                <div class="form__row">
+                  <label class="form__label" for="cPassword">Password <span class="req">*</span></label>
+                  <input class="form__input" type="password" id="cPassword" minlength="8" autocomplete="new-password">
+                  <span class="form__hint">At least 8 characters. Your device may offer to save it securely.</span>
+                </div>
+                <div class="form__row">
+                  <label class="form__label" for="cPasswordConfirm">Confirm password <span class="req">*</span></label>
+                  <input class="form__input" type="password" id="cPasswordConfirm" autocomplete="new-password">
+                </div>
+              </div>
+              <div class="form__row">
+                <label class="form__label" for="cReason">Why do you need this assistance? <span class="text-muted">(optional, up to 750 words)</span></label>
+                <textarea class="form__textarea" id="cReason" rows="8" maxlength="5000" placeholder="Tell us briefly why you need this assistance. This is optional — you can also add it in the application form below."></textarea>
+                <div style="font-size:0.75rem;color:var(--text-muted);text-align:right;margin-top:4px;"><span id="cReasonCount">0</span> / 750 words</div>
+              </div>
+              <label class="form__check">
+                <input type="checkbox" id="cConsent">
+                <span>I agree to the processing of my information for the purpose of reviewing my application. <span class="req">*</span></span>
+              </label>
+              <div class="form__footer">
+                <button type="button" class="btn btn--primary btn--lg" id="cCreateAccountBtn">Create account</button>
+              </div>
+              <div id="cStep3Msg" class="mt-4"></div>
+            </div>
+          </div>
+
+          <!-- STEP 4 -->
+          <div class="wizard__step" id="cStep4">
+            <div class="form__section">
+              <h3 class="form__section-title">Step 4 — Charity Information</h3>
+              <div class="note">
+                Tell us about your circumstances and the type of assistance you need.
+                Every application is reviewed individually and confidentially.
+              </div>
+              <div class="form__grid">
+                <div class="form__row">
+                  <label class="form__label" for="cAssistanceType">Type of assistance requested <span class="req">*</span></label>
+                  <select class="form__select" id="cAssistanceType" required>
+                    <option value="">Select a type…</option>
+                    <option value="general">General Assistance</option>
+                    <option value="medical">Medical Assistance</option>
+                    <option value="education">Education Assistance</option>
+                    <option value="housing">Housing Assistance</option>
+                    <option value="food">Food Assistance</option>
+                    <option value="emergency">Emergency Assistance</option>
+                    <option value="other">Other</option>
+                  </select>
+                </div>
+                <div class="form__row">
+                  <label class="form__label" for="cAmountRequested">Amount requested <span class="text-muted">(if applicable)</span></label>
+                  <input class="form__input" type="number" id="cAmountRequested" min="0" step="0.01" placeholder="0.00">
+                </div>
+                <div class="form__row">
+                  <label class="form__label" for="cHouseholdSize">Number of household members</label>
+                  <input class="form__input" type="number" id="cHouseholdSize" min="0" step="1">
+                </div>
+                <div class="form__row">
+                  <label class="form__label" for="cEmploymentStatus">Employment status <span class="req">*</span></label>
+                  <select class="form__select" id="cEmploymentStatus" required>
+                    <option value="">Select…</option>
+                    <option value="employed">Employed</option>
+                    <option value="self_employed">Self-employed</option>
+                    <option value="unemployed">Unemployed</option>
+                    <option value="retired">Retired</option>
+                    <option value="student">Student</option>
+                    <option value="other">Other</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form__row">
+                <label class="form__label" for="cCircumstances">Brief explanation of financial circumstances <span class="req">*</span></label>
+                <textarea class="form__textarea" id="cCircumstances" required></textarea>
+              </div>
+              <div class="form__row">
+                <label class="form__label" for="cReasonNeeded">Why do you need assistance? <span class="req">*</span></label>
+                <textarea class="form__textarea" id="cReasonNeeded" required></textarea>
+              </div>
+              <div class="form__row">
+                <label class="form__label" for="cExpectedImprovement">How would the assistance improve your situation? <span class="req">*</span></label>
+                <textarea class="form__textarea" id="cExpectedImprovement" required></textarea>
+              </div>
+              <div class="form__section" style="margin-top:20px;">
+                <h3 class="form__section-title">Documentation</h3>
+                <div class="form__row">
+                  <label class="form__label" for="cDocuments">Supporting documents <span class="text-muted">(optional)</span></label>
+                  <input class="form__input" type="file" id="cDocuments" multiple accept=".pdf,.jpg,.jpeg,.png,.doc,.docx">
+                  <span class="form__hint">Up to 5 files, max 10 MB each. Allowed: PDF, JPG, PNG, DOC, DOCX.</span>
+                </div>
+              </div>
+              <div class="form__section">
+                <h3 class="form__section-title">Consent &amp; Declaration</h3>
+                <label class="form__check">
+                  <input type="checkbox" id="cPrivacy" required>
+                  <span>I consent to Tyler Perry Hope &amp; Foundation processing the information I have provided for the purpose of reviewing my application. <span class="req">*</span></span>
+                </label>
+                <label class="form__check">
+                  <input type="checkbox" id="cAccurate" required>
+                  <span>I declare that the information I have provided is accurate and complete to the best of my knowledge. <span class="req">*</span></span>
+                </label>
+              </div>
+              <div class="form__footer">
+                <button type="button" class="btn btn--primary btn--lg" id="cSubmitBtn">Submit Charity Application</button>
+              </div>
+              <div id="cStep4Msg" class="mt-4"></div>
+            </div>
+          </div>
+
+          <!-- STEP 5 -->
+          <div class="wizard__step" id="cStep5">
+            <div class="success">
+              <div class="success__icon">✓</div>
+              <h2 class="success__title">Application Successful</h2>
+              <p class="success__text">
+                Thank you for your application. Your charity request has been received
+                and our team will review it individually. Please keep your reference
+                number safe so you can track your application.
+              </p>
+              <div class="success__ref" id="cSuccessRef">—</div>
+              <div class="success__actions">
+                <a href="./tracking.html" class="btn btn--primary btn--lg" id="cTrackLink">Track Application</a>
+                <a href="./dashboard.html" class="btn btn--outline btn--lg">Go to Dashboard</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer__bottom">
+        <span>© <span id="year"></span> Tyler Perry Hope &amp; Foundation.</span>
+        <span>Supporting applicants with care and respect.</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./js/utils.js"></script>
+  <script src="./js/main.js"></script>
+  <script>
+    (function () {
+      var channel = 'email';
+      var pendingDestination = '';
+      var pendingCountryCode = '';
+      var pendingPhone = '';
+      var isLoggedIn = false;
+
+      var steps = [
+        document.getElementById('cStep1'),
+        document.getElementById('cStep2'),
+        document.getElementById('cStep3'),
+        document.getElementById('cStep4'),
+        document.getElementById('cStep5')
+      ];
+
+      function show(stepEl) {
+        steps.forEach(function (s) { s.classList.remove('is-active'); });
+        stepEl.classList.add('is-active');
+        stepEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      (async function checkLogin() {
+        if (typeof API === 'undefined') return;
+        try {
+          var me = await API.get('/api/auth/me');
+          if (me && me.user) {
+            isLoggedIn = true;
+            var em = document.getElementById('cEmail');
+            if (em) em.value = me.user.email || '';
+            var fn = document.getElementById('cFullName');
+            if (fn) fn.value = me.user.full_name || '';
+            show(steps[3]);
+          }
+        } catch (_) {}
+      })();
+
+      document.querySelectorAll('#charityWizard .wizard__tab').forEach(function (t) {
+        t.addEventListener('click', function () {
+          document.querySelectorAll('#charityWizard .wizard__tab').forEach(function (x) { x.classList.remove('is-active'); });
+          t.classList.add('is-active');
+          channel = t.dataset.channel;
+          document.getElementById('cEmailWrap').classList.toggle('hidden', channel !== 'email');
+          document.getElementById('cPhoneWrap').classList.toggle('hidden', channel !== 'phone');
+        });
+      });
+
+      var phoneInput = document.getElementById('cSignupPhone');
+      phoneInput.addEventListener('input', function () {
+        var d = phoneInput.value.replace(/\D/g, '').slice(0, 11);
+        if (d.length > 6) phoneInput.value = d.slice(0,3) + '-' + d.slice(3,6) + '-' + d.slice(6);
+        else if (d.length > 3) phoneInput.value = d.slice(0,3) + '-' + d.slice(3);
+        else phoneInput.value = d;
+      });
+
+      var reasonBox = document.getElementById('cReason');
+      var reasonCount = document.getElementById('cReasonCount');
+      reasonBox.addEventListener('input', function () {
+        var words = reasonBox.value.trim().split(/\s+/).filter(Boolean).length;
+        if (words > 750) {
+          var arr = reasonBox.value.trim().split(/\s+/).slice(0, 750);
+          reasonBox.value = arr.join(' ');
+          words = 750;
+        }
+        reasonCount.textContent = words;
+      });
+
+      var ssnInput = document.getElementById('cSSN');
+      ssnInput.addEventListener('input', function () {
+        var d = ssnInput.value.replace(/\D/g, '').slice(0, 9);
+        if (d.length > 5) ssnInput.value = d.slice(0,3) + '-' + d.slice(3,5) + '-' + d.slice(5);
+        else if (d.length > 3) ssnInput.value = d.slice(0,3) + '-' + d.slice(3);
+        else ssnInput.value = d;
+      });
+
+      var dobDay = document.getElementById('cDobDay');
+      for (var i = 1; i <= 31; i++) { var o = document.createElement('option'); o.value = String(i).padStart(2,'0'); o.textContent = String(i).padStart(2,'0'); dobDay.appendChild(o); }
+      var dobMonth = document.getElementById('cDobMonth');
+      var months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+      months.forEach(function (m, idx) { var o = document.createElement('option'); o.value = String(idx+1).padStart(2,'0'); o.textContent = String(idx+1).padStart(2,'0') + ' — ' + m; dobMonth.appendChild(o); });
+      var dobYear = document.getElementById('cDobYear');
+      var currentYear = new Date().getFullYear();
+      for (var y = currentYear - 18; y >= 1920; y--) { var oy = document.createElement('option'); oy.value = y; oy.textContent = y; dobYear.appendChild(oy); }
+
+      document.getElementById('cSendCodeBtn').addEventListener('click', async function () {
+        var btn = this; var msg = document.getElementById('cStep1Msg'); setMessage(msg, '', 'info');
+        var destination = '';
+        if (channel === 'email') {
+          var e = document.getElementById('cSignupEmail').value.trim();
+          if (!/^\S+@\S+\.\S+$/.test(e)) { setMessage(msg, 'Please enter a valid email address.', 'error'); return; }
+          destination = e.toLowerCase(); pendingCountryCode = ''; pendingPhone = '';
+        } else {
+          var cc = document.getElementById('cCountryCode').value;
+          var ph = document.getElementById('cSignupPhone').value.trim();
+          if (!/^\d{3}-\d{3}-\d{4}$/.test(ph)) { setMessage(msg, 'Phone must be in format 000-000-0000.', 'error'); return; }
+          destination = cc + ' ' + ph; pendingCountryCode = cc; pendingPhone = ph;
+        }
+        btn.disabled = true; btn.textContent = 'Sending…';
+        try {
+          var res = await API.post('/api/auth/send-code', { channel: channel, destination: destination });
+          pendingDestination = destination;
+          document.getElementById('cCodeSentTo').textContent = destination;
+          setMessage(msg, 'Code sent.', 'success');
+          var devBox = document.getElementById('cDevCodeBox');
+          if (res && res.devCode) { devBox.classList.remove('hidden'); devBox.innerHTML = 'Verification code (email not configured on this server): <strong>' + res.devCode + '</strong>'; }
+          else { devBox.classList.add('hidden'); }
+          show(steps[1]);
+        } catch (err) { setMessage(msg, err.message || 'Could not send code.', 'error'); }
+        finally { btn.disabled = false; btn.textContent = 'Send verification code'; }
+      });
+
+      document.getElementById('cVerifyCodeBtn').addEventListener('click', async function () {
+        var btn = this; var msg = document.getElementById('cStep2Msg'); var code = document.getElementById('cVerifyCode').value.trim(); setMessage(msg, '', 'info');
+        if (!/^\d{6}$/.test(code)) { setMessage(msg, 'Enter the 6-digit code.', 'error'); return; }
+        btn.disabled = true; btn.textContent = 'Verifying…';
+        try {
+          await API.post('/api/auth/verify-code', { channel: channel, destination: pendingDestination, code: code });
+          if (channel === 'email') document.getElementById('cEmail').value = pendingDestination;
+          show(steps[2]);
+        } catch (err) { setMessage(msg, err.message || 'Invalid code.', 'error'); }
+        finally { btn.disabled = false; btn.textContent = 'Verify code'; }
+      });
+
+      document.getElementById('cBackToStep1Btn').addEventListener('click', function () { show(steps[0]); });
+
+      document.getElementById('cCreateAccountBtn').addEventListener('click', async function () {
+        var btn = this; var msg = document.getElementById('cStep3Msg'); setMessage(msg, '', 'info');
+        var fullName = document.getElementById('cFullName').value.trim();
+        var address = document.getElementById('cAddress').value.trim();
+        var email = document.getElementById('cEmail').value.trim().toLowerCase();
+        var ssn = document.getElementById('cSSN').value.replace(/\D/g, '');
+        var pwd = document.getElementById('cPassword').value;
+        var pwdConfirm = document.getElementById('cPasswordConfirm').value;
+        var reason = document.getElementById('cReason').value.trim();
+        var consent = document.getElementById('cConsent').checked;
+        var dobDayV = document.getElementById('cDobDay').value;
+        var dobMonthV = document.getElementById('cDobMonth').value;
+        var dobYearV = document.getElementById('cDobYear').value;
+
+        if (!fullName) { setMessage(msg, 'Please enter your full name.', 'error'); return; }
+        if (!address) { setMessage(msg, 'Please enter your address.', 'error'); return; }
+        if (!dobDayV || !dobMonthV || !dobYearV) { setMessage(msg, 'Please select your date of birth.', 'error'); return; }
+        if (!/^\S+@\S+\.\S+$/.test(email)) { setMessage(msg, 'Please enter a valid email.', 'error'); return; }
+        if (ssn.length !== 9) { setMessage(msg, 'SSN must be exactly 9 digits.', 'error'); return; }
+        if (pwd.length < 8) { setMessage(msg, 'Password must be at least 8 characters.', 'error'); return; }
+        if (pwd !== pwdConfirm) { setMessage(msg, 'Passwords do not match.', 'error'); return; }
+        if (!consent) { setMessage(msg, 'Please accept the consent.', 'error'); return; }
+
+        btn.disabled = true; btn.textContent = 'Creating…';
+        try {
+          await API.post('/api/auth/create-account', {
+            full_name: fullName, address: address,
+            dob_day: parseInt(dobDayV, 10), dob_month: parseInt(dobMonthV, 10), dob_year: parseInt(dobYearV, 10),
+            email: email, ssn: ssn, password: pwd, password_confirm: pwdConfirm,
+            signup_reason: reason || '', country_code: pendingCountryCode, phone_full: pendingPhone
+          });
+          isLoggedIn = true;
+          show(steps[3]);
+        } catch (err) { setMessage(msg, err.message || 'Could not create account.', 'error'); btn.disabled = false; btn.textContent = 'Create account'; }
+      });
+
+      document.getElementById('cSubmitBtn').addEventListener('click', async function () {
+        var btn = this; var msg = document.getElementById('cStep4Msg'); setMessage(msg, '', 'info');
+        var assistanceType = document.getElementById('cAssistanceType').value;
+        var amountRequested = document.getElementById('cAmountRequested').value;
+        var householdSize = document.getElementById('cHouseholdSize').value;
+        var employmentStatus = document.getElementById('cEmploymentStatus').value;
+        var circumstances = document.getElementById('cCircumstances').value.trim();
+        var reasonNeeded = document.getElementById('cReasonNeeded').value.trim();
+        var expectedImprovement = document.getElementById('cExpectedImprovement').value.trim();
+        var privacy = document.getElementById('cPrivacy').checked;
+        var accurate = document.getElementById('cAccurate').checked;
+
+        if (!assistanceType) { setMessage(msg, 'Please select the type of assistance.', 'error'); return; }
+        if (!employmentStatus) { setMessage(msg, 'Please select your employment status.', 'error'); return; }
+        if (!circumstances) { setMessage(msg, 'Please describe your circumstances.', 'error'); return; }
+        if (!reasonNeeded) { setMessage(msg, 'Please explain why you need assistance.', 'error'); return; }
+        if (!expectedImprovement) { setMessage(msg, 'Please describe how assistance would help.', 'error'); return; }
+        if (!privacy || !accurate) { setMessage(msg, 'Please accept the consent and declaration.', 'error'); return; }
+
+        var fullName = document.getElementById('cFullName').value.trim();
+        var email = document.getElementById('cEmail').value.trim().toLowerCase();
+        var address = document.getElementById('cAddress').value.trim();
+        var phone = pendingPhone || '—';
+        var countryCode = pendingCountryCode || '';
+
+        var fd = new FormData();
+        fd.append('full_name', fullName);
+        fd.append('email', email);
+        fd.append('phone', phone);
+        fd.append('country', countryCode || '—');
+        fd.append('state_region', '—');
+        fd.append('address', address);
+        fd.append('assistance_type', assistanceType);
+        fd.append('amount_requested', amountRequested || '');
+        fd.append('household_size', householdSize || '');
+        fd.append('employment_status', employmentStatus);
+        fd.append('circumstances', circumstances);
+        fd.append('reason_needed', reasonNeeded);
+        fd.append('expected_improvement', expectedImprovement);
+        fd.append('privacy_consent', 'true');
+        fd.append('accurate_declaration', 'true');
+
+        var fileInput = document.getElementById('cDocuments');
+        if (fileInput && fileInput.files.length) {
+          var files = Array.from(fileInput.files);
+          if (files.length > 5) { setMessage(msg, 'Please upload at most 5 files.', 'error'); return; }
+          for (var i = 0; i < files.length; i++) {
+            if (files[i].size > 10 * 1024 * 1024) { setMessage(msg, 'File "' + files[i].name + '" is larger than 10 MB.', 'error'); return; }
+            fd.append('documents', files[i]);
+          }
+        }
+
+        btn.disabled = true; btn.textContent = 'Submitting…';
+        try {
+          var data = await API.upload('/api/charity/apply', fd);
+          var ref = data.reference || '—';
+          document.getElementById('cSuccessRef').textContent = ref;
+          var trackLink = document.getElementById('cTrackLink');
+          if (trackLink) trackLink.href = './tracking.html?ref=' + encodeURIComponent(ref);
+          show(steps[4]);
+          showToast('Application submitted successfully.', 'success');
+        } catch (err) {
+          setMessage(msg, err.message || 'Submission failed. Please try again.', 'error');
+          if (err.status === 401) { setMessage(msg, 'You need to be logged in to submit. Redirecting…', 'error'); setTimeout(function () { window.location.href = './login.html'; }, 1500); }
+        } finally { btn.disabled = false; btn.textContent = 'Submit Charity Application'; }
+      });
+
+      document.querySelectorAll('.perspective-bg').forEach(function (bg) {
+        var slides = bg.querySelectorAll('.perspective-bg__slide');
+        if (!slides.length) return;
+        var idx = 0;
+        setInterval(function () {
+          var current = slides[idx];
+          current.classList.remove('is-active');
+          current.classList.add('is-leaving');
+          setTimeout(function () { current.classList.remove('is-leaving'); }, 1300);
+          idx = (idx + 1) % slides.length;
+          slides[idx].classList.add('is-active');
+        }, 3200);
+      });
+    })();
+  </script>
+</body>
+</html>

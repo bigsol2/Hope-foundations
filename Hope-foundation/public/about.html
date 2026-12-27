@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>About Us — Tyler Perry Hope &amp; Foundation</title>
+  <link rel="icon" href="./images/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/variables.css">
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/components.css">
+  <link rel="stylesheet" href="./css/pages.css">
+</head>
+<body>
+  <header class="navbar">
+    <div class="navbar__inner">
+      <a href="./index.html" class="navbar__brand">
+        <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect width="48" height="48" rx="10" fill="#0B1F3A"/>
+          <path d="M14 12v24M34 12v24M14 24h20" stroke="#C8A95E" stroke-width="3.5" stroke-linecap="round"/>
+          <circle cx="24" cy="24" r="4" fill="#C8A95E"/>
+        </svg>
+        <span>Tyler Perry Hope &amp; Foundation<span class="navbar__brand-sub">Foundation</span></span>
+      </a>
+      <nav class="navbar__links" id="navLinks">
+        <a href="./index.html">Home</a>
+        <a href="./charity.html">Charity</a>
+        <a href="./loans.html">Loans</a>
+        <a href="./about.html" class="is-active">About</a>
+        <a href="./tracking.html">Track</a>
+        <a href="./contact.html">Contact</a>
+        <a href="./login.html" class="btn btn--outline-light btn--sm" id="navLogin">Log In</a>
+        <a href="./register.html" class="btn btn--primary btn--sm" id="navRegister">Register</a>
+      </nav>
+      <div class="navbar__actions">
+        <a href="./login.html" class="btn btn--outline-light btn--sm" id="navLoginDesktop">Log In</a>
+        <a href="./register.html" class="btn btn--primary btn--sm" id="navRegisterDesktop">Register</a>
+        <button class="navbar__toggle" id="navToggle" aria-label="Menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="page-header">
+    <div class="container">
+      <h1 class="page-header__title">About Us</h1>
+      <p class="page-header__lead">Who we are, what we stand for, and how we review every application.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container" style="max-width:820px;">
+      <div class="section__header reveal">
+        <span class="section__eyebrow">Our Story</span>
+        <h2 class="section__title">A foundation built on dignity</h2>
+      </div>
+      <p class="section__lead reveal" style="margin-bottom:var(--sp-6);">
+        Tyler Perry Hope &amp; Foundation was created to offer a fair, transparent and
+        respectful process for individuals and families seeking financial support.
+        We operate two programs — charity assistance and loan applications — each
+        reviewed individually by our team.
+      </p>
+      <p class="section__lead reveal" style="margin-bottom:0;">
+        We do not promise outcomes. We do not fabricate success stories. We simply
+        commit to a straightforward process, clear communication, and honest review.
+      </p>
+    </div>
+  </section>
+
+  <section class="section section--grey">
+    <div class="container">
+      <div class="section__header reveal">
+        <span class="section__eyebrow">Our Mission</span>
+        <h2 class="section__title">What guides our work</h2>
+      </div>
+      <div class="grid grid--3">
+        <div class="card reveal"><div class="card__icon">⚖️</div><h3 class="card__title">Fairness</h3><p class="card__text">Every application is reviewed on its own merits, without bias or judgment.</p></div>
+        <div class="card reveal"><div class="card__icon">🔍</div><h3 class="card__title">Transparency</h3><p class="card__text">We explain our requirements and decisions clearly. No hidden terms, no false promises.</p></div>
+        <div class="card reveal"><div class="card__icon">🤍</div><h3 class="card__title">Respect</h3><p class="card__text">Every applicant is treated with dignity and confidentiality.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container" style="max-width:820px;">
+      <div class="section__header reveal">
+        <span class="section__eyebrow">Eligibility</span>
+        <h2 class="section__title">General eligibility</h2>
+        <p class="section__lead">Specific requirements may vary by program.</p>
+      </div>
+      <ul class="check-list reveal">
+        <li>Be at least 18 years of age.</li>
+        <li>Provide accurate personal and contact information.</li>
+        <li>Describe your circumstances honestly and completely.</li>
+        <li>Submit supporting documents where relevant.</li>
+        <li>Have a valid email address for notifications.</li>
+        <li>Meet any additional requirements set by a specific program or loan product.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section section--navy">
+    <div class="container" style="max-width:820px;text-align:center;">
+      <h2 class="section__title">Ready to begin?</h2>
+      <p class="section__lead" style="margin-bottom:var(--sp-8);">Choose the program that fits your circumstances.</p>
+      <div style="display:flex;gap:var(--sp-4);justify-content:center;flex-wrap:wrap;">
+        <a href="./charity.html" class="btn btn--primary btn--lg">Apply for Charity</a>
+        <a href="./loans.html" class="btn btn--outline-light btn--lg">Apply for a Loan</a>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer__bottom">
+        <span>© <span id="year"></span> Tyler Perry Hope &amp; Foundation.</span>
+        <span>We do not guarantee approval of any application.</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./js/utils.js"></script>
+  <script src="./js/main.js"></script>
+</body>
+</html>

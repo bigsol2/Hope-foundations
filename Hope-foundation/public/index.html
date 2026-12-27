@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tyler Perry Hope &amp; Foundation — Charity Assistance &amp; Loan Applications</title>
+  <meta name="description" content="Tyler Perry Hope & Foundation provides charity assistance and loan application programs. Apply online and track your application.">
+  <link rel="icon" href="./images/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/variables.css">
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/components.css">
+  <link rel="stylesheet" href="./css/pages.css">
+  <style>
+    /* Unique animated background showcase attached to each perspective */
+    .service-card {
+      position: relative;
+      overflow: hidden;
+      z-index: 1;
+      isolation: isolate;
+      background: transparent;
+    }
+    .service-card > *:not(.perspective-bg) {
+      position: relative;
+      z-index: 3;
+    }
+    .perspective-bg {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .perspective-bg__slide {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      transform: translateX(28px) scale(1.03);
+      transition: opacity 900ms ease, transform 1200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .perspective-bg__slide.is-active {
+      opacity: 1;
+      transform: translateX(0) scale(1);
+    }
+    .perspective-bg__slide.is-leaving {
+      opacity: 0;
+      transform: translateX(-28px) scale(1.03);
+    }
+    .perspective-bg__content {
+      width: 100%;
+      text-align: center;
+      font-family: var(--font-heading);
+      font-size: 2.6rem;
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      opacity: 0.13;
+      user-select: none;
+    }
+    .perspective-bg__sub {
+      display: block;
+      font-family: var(--font-body);
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      margin-top: 10px;
+      opacity: 0.95;
+    }
+    .service-card--charity .perspective-bg {
+      background:
+        radial-gradient(circle at 85% 15%, rgba(14, 124, 90, 0.22), transparent 55%),
+        radial-gradient(circle at 15% 85%, rgba(200, 169, 94, 0.26), transparent 55%),
+        linear-gradient(135deg, #fdfbf7 0%, #f1f5f2 100%);
+    }
+    .service-card--charity .perspective-bg__content { color: #0E7C5A; }
+    .service-card--charity .perspective-bg__sub { color: #A88944; }
+    .service-card--charity::before { background: linear-gradient(90deg, var(--emerald), var(--gold)); }
+
+    .service-card--loan .perspective-bg {
+      background:
+        radial-gradient(circle at 15% 15%, rgba(200, 169, 94, 0.26), transparent 55%),
+        radial-gradient(circle at 85% 85%, rgba(11, 31, 58, 0.20), transparent 55%),
+        linear-gradient(135deg, #fdfbf7 0%, #eef1f6 100%);
+    }
+    .service-card--loan .perspective-bg__content { color: #0B1F3A; }
+    .service-card--loan .perspective-bg__sub { color: #A88944; }
+    .service-card--loan::before { background: linear-gradient(90deg, var(--navy), var(--gold)); }
+
+    .service-card__icon, .service-card__title, .service-card__text, .service-card .btn {
+      position: relative;
+      z-index: 3;
+    }
+    @media (max-width: 640px) { .perspective-bg__content { font-size: 2rem; } }
+    @media (prefers-reduced-motion: reduce) { .perspective-bg__slide { transition: none; } }
+  </style>
+</head>
+<body>
+
+  <div id="announcement" class="announcement hidden"></div>
+
+  <header class="navbar">
+    <div class="navbar__inner">
+      <a href="./index.html" class="navbar__brand">
+        <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect width="48" height="48" rx="10" fill="#0B1F3A"/>
+          <path d="M14 12v24M34 12v24M14 24h20" stroke="#C8A95E" stroke-width="3.5" stroke-linecap="round"/>
+          <circle cx="24" cy="24" r="4" fill="#C8A95E"/>
+        </svg>
+        <span>Tyler Perry Hope &amp; Foundation<span class="navbar__brand-sub">Foundation</span></span>
+      </a>
+      <nav class="navbar__links" id="navLinks">
+        <a href="./index.html" class="is-active">Home</a>
+        <a href="./charity.html">Charity</a>
+        <a href="./loans.html">Loans</a>
+        <a href="./about.html">About</a>
+        <a href="./tracking.html">Track</a>
+        <a href="./contact.html">Contact</a>
+        <a href="./login.html" class="btn btn--outline-light btn--sm" id="navLogin">Log In</a>
+        <a href="./register.html" class="btn btn--primary btn--sm" id="navRegister">Register</a>
+      </nav>
+      <div class="navbar__actions">
+        <a href="./login.html" class="btn btn--outline-light btn--sm" id="navLoginDesktop">Log In</a>
+        <a href="./register.html" class="btn btn--primary btn--sm" id="navRegisterDesktop">Register</a>
+        <button class="navbar__toggle" id="navToggle" aria-label="Menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="container">
+      <div class="hero__inner">
+        <span class="hero__eyebrow">Charity Assistance &amp; Loan Applications</span>
+        <h1 class="hero__title">Support when you need it, handled with dignity.</h1>
+        <p class="hero__lead">
+          Tyler Perry Hope &amp; Foundation reviews every application individually.
+          Whether you are seeking charitable assistance or exploring a loan program,
+          our team is here to guide you through the process.
+        </p>
+        <div class="hero__actions">
+          <a href="#services" class="btn btn--primary btn--lg">Explore Our Services</a>
+          <a href="./tracking.html" class="btn btn--outline-light btn--lg">Track Your Application</a>
+        </div>
+        <p class="hero__note">
+          We do not guarantee approval. Every application is reviewed on its own merits.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="services" id="services">
+    <div class="container">
+      <div class="services__grid">
+        <article class="service-card service-card--charity reveal">
+          <div class="perspective-bg" aria-hidden="true">
+            <div class="perspective-bg__slide is-active"><div class="perspective-bg__content">Charity &amp; Care<span class="perspective-bg__sub">Dignity First</span></div></div>
+            <div class="perspective-bg__slide"><div class="perspective-bg__content">Hope Delivered<span class="perspective-bg__sub">Help When Needed</span></div></div>
+            <div class="perspective-bg__slide"><div class="perspective-bg__content">Community Support<span class="perspective-bg__sub">Reviewed With Care</span></div></div>
+            <div class="perspective-bg__slide"><div class="perspective-bg__content">Honest Review<span class="perspective-bg__sub">Every Application</span></div></div>
+          </div>
+          <div class="service-card__icon">🤝</div>
+          <h2 class="service-card__title">Charity Assistance</h2>
+          <p class="service-card__text">
+            Apply for charitable support and financial assistance. Tell us about
+            your circumstances and the type of assistance you need. Our team reviews
+            every request carefully and confidentially.
+          </p>
+          <a href="./charity.html" class="btn btn--primary btn--lg">Apply for Charity</a>
+        </article>
+
+        <article class="service-card service-card--loan reveal">
+          <div class="perspective-bg" aria-hidden="true">
+            <div class="perspective-bg__slide is-active"><div class="perspective-bg__content">Clear Terms<span class="perspective-bg__sub">Transparent Process</span></div></div>
+            <div class="perspective-bg__slide"><div class="perspective-bg__content">Plan Ahead<span class="perspective-bg__sub">Structured Repayment</span></div></div>
+            <div class="perspective-bg__slide"><div class="perspective-bg__content">Responsible Lending<span class="perspective-bg__sub">Legal Approvals First</span></div></div>
+            <div class="perspective-bg__slide"><div class="perspective-bg__content">Loan Clarity<span class="perspective-bg__sub">Know Your Terms</span></div></div>
+          </div>
+          <div class="service-card__icon">📄</div>
+          <h2 class="service-card__title">Loan Application</h2>
+          <p class="service-card__text">
+            Explore available loan programs, review their terms and submit an
+            application for consideration. Loan products and terms are set by our
+            administrator and subject to applicable legal approvals.
+          </p>
+          <a href="./loans.html" class="btn btn--primary btn--lg">Apply for a Loan</a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="about">
+    <div class="container">
+      <div class="section__header reveal">
+        <span class="section__eyebrow">About Us</span>
+        <h2 class="section__title">Who we are</h2>
+        <p class="section__lead">
+          Tyler Perry Hope &amp; Foundation is a charitable organization dedicated to
+          supporting individuals and families facing financial hardship. We operate two
+          programs — charity assistance and loan applications — each reviewed by our
+          team with care and confidentiality.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--navy" id="mission">
+    <div class="container">
+      <div class="section__header reveal">
+        <span class="section__eyebrow">Our Mission</span>
+        <h2 class="section__title">Dignity, clarity and honest review.</h2>
+        <p class="section__lead">
+          We believe every applicant deserves a fair, transparent and respectful process.
+          Our mission is to make charitable assistance and loan applications accessible,
+          easy to understand, and handled with integrity.
+        </p>
+      </div>
+      <div class="grid grid--3">
+        <div class="card reveal" style="background:transparent;border-color:rgba(255,255,255,0.12);">
+          <div class="card__icon">🔍</div>
+          <h3 class="card__title" style="color:#FDFBF7;">Transparent Review</h3>
+          <p class="card__text" style="color:#C7D0DD;">Every application is reviewed individually. We do not promise approval in advance, and we explain our decisions clearly.</p>
+        </div>
+        <div class="card reveal" style="background:transparent;border-color:rgba(255,255,255,0.12);">
+          <div class="card__icon">🔒</div>
+          <h3 class="card__title" style="color:#FDFBF7;">Confidential Handling</h3>
+          <p class="card__text" style="color:#C7D0DD;">Your personal information and documents are stored securely and only accessed by authorized reviewers.</p>
+        </div>
+        <div class="card reveal" style="background:transparent;border-color:rgba(255,255,255,0.12);">
+          <div class="card__icon">🤍</div>
+          <h3 class="card__title" style="color:#FDFBF7;">Respectful Support</h3>
+          <p class="card__text" style="color:#C7D0DD;">We treat every applicant with dignity. No judgment, no pressure, and no false promises.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="how">
+    <div class="container">
+      <div class="section__header reveal">
+        <span class="section__eyebrow">How It Works</span>
+        <h2 class="section__title">Four simple steps</h2>
+        <p class="section__lead">The application process is straightforward. You can track your progress at every stage.</p>
+      </div>
+      <div class="steps">
+        <div class="step reveal"><div class="step__number">1</div><h3 class="step__title">Create an Account</h3><p class="step__text">Register to submit and track your applications securely.</p></div>
+        <div class="step reveal"><div class="step__number">2</div><h3 class="step__title">Submit Your Application</h3><p class="step__text">Choose charity or loan and complete the form with your details.</p></div>
+        <div class="step reveal"><div class="step__number">3</div><h3 class="step__title">Review Process</h3><p class="step__text">Our team reviews your application and may request additional information.</p></div>
+        <div class="step reveal"><div class="step__number">4</div><h3 class="step__title">Receive a Decision</h3><p class="step__text">You will be notified of the outcome through your dashboard.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--grey" id="eligibility">
+    <div class="container">
+      <div class="section__header reveal">
+        <span class="section__eyebrow">Eligibility</span>
+        <h2 class="section__title">General eligibility information</h2>
+        <p class="section__lead">Basic requirements for most programs. Specific requirements may vary by program.</p>
+      </div>
+      <ul class="check-list reveal">
+        <li>Be at least 18 years of age.</li>
+        <li>Provide accurate personal and contact information.</li>
+        <li>Describe your circumstances honestly and completely.</li>
+        <li>Submit any supporting documents relevant to your application.</li>
+        <li>Have a valid email address for notifications.</li>
+        <li>For loan applications, meet any additional requirements set by the loan product.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="container">
+      <div class="section__header reveal">
+        <span class="section__eyebrow">Frequently Asked Questions</span>
+        <h2 class="section__title">Common questions</h2>
+      </div>
+      <div class="faq">
+        <details class="faq__item reveal"><summary>How long does a review take?</summary><p>Review times vary depending on the program and the completeness of your application. You can track progress through your dashboard at any time.</p></details>
+        <details class="faq__item reveal"><summary>Is approval guaranteed?</summary><p>No. Every application is reviewed individually. We do not promise or guarantee approval in advance.</p></details>
+        <details class="faq__item reveal"><summary>What documents do I need?</summary><p>Required documents depend on the program. You can upload optional supporting documents during the application. We will let you know if more information is needed.</p></details>
+        <details class="faq__item reveal"><summary>How do I track my application?</summary><p>Use the Track page to look up the status of an application with your reference number, or log in to your dashboard to see all your applications.</p></details>
+        <details class="faq__item reveal"><summary>Will you tell me my result by email?</summary><p>Yes — you will receive notifications in your dashboard and by email where email delivery has been configured by the administrator.</p></details>
+        <details class="faq__item reveal"><summary>Are loan terms fixed?</summary><p>Loan products, terms, interest rates and fees are set by the administrator and confirmed before any agreement is made. No lending takes place without the required legal approvals and licensing.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--navy" id="contact-cta">
+    <div class="container">
+      <div class="section__header reveal" style="margin-bottom:0;">
+        <span class="section__eyebrow">Contact Us</span>
+        <h2 class="section__title">Questions before you apply?</h2>
+        <p class="section__lead">Our team is here to help. Reach out and we will respond as soon as we can.</p>
+        <div style="margin-top:var(--sp-6);display:flex;gap:var(--sp-4);justify-content:center;flex-wrap:wrap;">
+          <a href="./contact.html" class="btn btn--primary btn--lg">Contact Us</a>
+          <a href="./tracking.html" class="btn btn--outline-light btn--lg">Application Tracking</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer__grid">
+        <div>
+          <div class="footer__brand">
+            <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="48" height="48" rx="10" fill="#16305A"/>
+              <path d="M14 12v24M34 12v24M14 24h20" stroke="#C8A95E" stroke-width="3.5" stroke-linecap="round"/>
+              <circle cx="24" cy="24" r="4" fill="#C8A95E"/>
+            </svg>
+            Tyler Perry Hope &amp; Foundation
+          </div>
+          <p class="footer__about">
+            A charitable organization offering charity assistance and loan application
+            programs with transparent review and respectful support.
+          </p>
+        </div>
+        <div>
+          <h4>Programs</h4>
+          <div class="footer__links">
+            <a href="./charity.html">Charity Assistance</a>
+            <a href="./loans.html">Loan Application</a>
+            <a href="./tracking.html">Track Application</a>
+          </div>
+        </div>
+        <div>
+          <h4>Organization</h4>
+          <div class="footer__links">
+            <a href="./about.html">About Us</a>
+            <a href="./contact.html">Contact</a>
+            <a href="./login.html">Log In</a>
+            <a href="./register.html">Register</a>
+          </div>
+        </div>
+        <div>
+          <h4>Contact</h4>
+          <p class="footer__contact" id="footerContact">
+            Email: tylerperrystudioff@gmail.com<br>
+            Phone: 7788638262<br>
+            Address: 1 Tyler Perry Studio Way, Atlanta, GA 30310
+          </p>
+        </div>
+      </div>
+      <div class="footer__disclaimer">
+        Tyler Perry Hope &amp; Foundation does not guarantee approval of any application.
+        Loan products, terms, interest rates and fees are configured by the administrator
+        and are subject to applicable legal approvals, licensing and financial arrangements.
+        No money is disbursed unless confirmed through the official payment process.
+      </div>
+      <div class="footer__bottom">
+        <span>© <span id="year"></span> Tyler Perry Hope &amp; Foundation. All rights reserved.</span>
+        <span>Privacy &amp; data handled with care.</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./js/utils.js"></script>
+  <script src="./js/main.js"></script>
+  <script>
+    (function () {
+      document.querySelectorAll('.perspective-bg').forEach(function (bg) {
+        var slides = bg.querySelectorAll('.perspective-bg__slide');
+        if (!slides.length) return;
+        var i = 0;
+        setInterval(function () {
+          var current = slides[i];
+          current.classList.remove('is-active');
+          current.classList.add('is-leaving');
+          setTimeout(function () { current.classList.remove('is-leaving'); }, 1300);
+          i = (i + 1) % slides.length;
+          slides[i].classList.add('is-active');
+        }, 3200);
+      });
+    })();
+  </script>
+</body>
+</html>
