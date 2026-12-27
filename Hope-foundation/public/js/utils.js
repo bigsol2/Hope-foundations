@@ -9,7 +9,7 @@ const API = {
       headers: { 'Accept': 'application/json' },
       ...options
     };
-    /* If the admin passcode is unlocked, send it on every request */
+    /* Attach admin passcode when unlocked */
     try {
       const pass = window.__hofAdminPasscode || sessionStorage.getItem('hof_admin_passcode');
       if (pass) opts.headers['x-admin-passcode'] = pass;
@@ -51,11 +51,7 @@ const API = {
 
 function showToast(message, type = 'info', duration = 4000) {
   let toast = document.querySelector('.toast');
-  if (!toast) {
-    toast = document.createElement('div');
-    toast.className = 'toast';
-    document.body.appendChild(toast);
-  }
+  if (!toast) { toast = document.createElement('div'); toast.className = 'toast'; document.body.appendChild(toast); }
   toast.className = 'toast';
   if (type === 'success') toast.classList.add('toast--success');
   if (type === 'error')   toast.classList.add('toast--error');
