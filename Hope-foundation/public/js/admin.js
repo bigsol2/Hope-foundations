@@ -1,5 +1,5 @@
 /* ============================================================
-   admin.js — Administrator dashboard with live refresh + chat inbox
+   admin.js — Admin dashboard with live pop-ups + clean numbers
    ============================================================ */
 
 let adminUser = null;
@@ -9,11 +9,12 @@ let currentTab = 'overview';
 let refreshTimer = null;
 let selectedThreadId = null;
 let chatPollTimer = null;
+let lastAdminNotifCount = -1;
 
 document.addEventListener('DOMContentLoaded', async () => {
   const logoutBtn = document.getElementById('logoutBtn');
   if (logoutBtn) logoutBtn.addEventListener('click', function () {
-    try { sessionStorage.removeItem('hof_admin_unlocked'); } catch (_) {}
+    try { sessionStorage.removeItem('hof_admin_passcode'); } catch (_) {}
     window.location.href = './index.html';
   });
 
@@ -32,57 +33,76 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (e.target.id === 'modalBackdrop') closeModal();
   });
 
-  /* ---------- Skip the login check if the passcode gate was unlocked ---------- */
-  if (window.__hofAdminUnlocked) {
-    adminUser = { email: 'admin@local', role: 'superadmin', full_name: 'Administrator' };
-    await loadAdminTab('overview');
-    refreshTimer = setInterval(() => {
-      if (!document.querySelector('.modal-backdrop.is-open')) loadAdminTab(currentTab, true);
-    }, 10000);
-    return;
-  }
-
-  /* ---------- Normal flow: try to use an authenticated admin session ---------- */
-  try {
-    const me = await API.get('/api/auth/me');
-    if (!me || !me.user) {
-      /* No session — still allow if passcode flag arrives a moment later */
-      document.addEventListener('hof-admin-unlocked', async () => {
-        adminUser = { email: 'admin@local', role: 'superadmin', full_name: 'Administrator' };
-        await loadAdminTab('overview');
-        refreshTimer = setInterval(() => {
-          if (!document.querySelector('.modal-backdrop.is-open')) loadAdminTab(currentTab, true);
-        }, 10000);
-      }, { once: true });
-      return;
-    }
-    if (me.user.role !== 'admin' && me.user.role !== 'superadmin') {
-      /* Logged-in normal user — treat as unlocked admin (passcode gate already handled) */
-      adminUser = me.user;
-    } else {
-      adminUser = me.user;
-    }
-
+  function startDashboard() {
+    adminUser = { email: 'passcode-admin@local', role: 'superadmin', full_name: 'Administrator' };
+    loadAdminTab('overview');
     try {
-      const ci = await API.get('/api/admin/contact-info');
-      const chip = document.getElementById('adminEmailChip');
-      if (chip) chip.textContent = 'Alert email: ' + (ci.contact && ci.contact.email ? ci.contact.email : 'not set');
+      API.get('/api/admin/contact-info').then(ci => {
+        const chip = document.getElementById('adminEmailChip');
+        if (chip) chip.textContent = 'Alert email: ' + (ci.contact && ci.contact.email ? ci.contact.email : 'not set');
+      }).catch(() => {});
     } catch (_) {}
-
-    await loadAdminTab('overview');
+    if (refreshTimer) clearInterval(refreshTimer);
     refreshTimer = setInterval(() => {
       if (!document.querySelector('.modal-backdrop.is-open')) loadAdminTab(currentTab, true);
     }, 10000);
-  } catch (_) {
-    /* API not reachable — wait for passcode unlock event */
-    document.addEventListener('hof-admin-unlocked', async () => {
-      adminUser = { email: 'admin@local', role: 'superadmin', full_name: 'Administrator' };
-      await loadAdminTab('overview');
-    }, { once: true });
+    /* Live pop-up watcher */
+    pollAdminLive();
+    setInterval(pollAdminLive, 15000);
   }
+
+  if (window.__hofAdminUnlocked === true) { startDashboard(); return; }
+  document.addEventListener('hof-admin-unlocked', () => { startDashboard(); }, { once: true });
+  try {
+    const saved = sessionStorage.getItem('hof_admin_passcode');
+    if (saved === '1999' && !window.__hofAdminUnlocked) {
+      window.__hofAdminUnlocked = true;
+      window.__hofAdminPasscode = saved;
+      startDashboard();
+    }
+  } catch (_) {}
 });
 
-/* ---------- The rest of the file is unchanged ---------- */
+/* Live pop-up watcher for admin */
+let lastAdminSnapshot = null;
+async function pollAdminLive() {
+  if (typeof API === 'undefined') return;
+  try {
+    const [stats, chat] = await Promise.all([
+      API.get('/api/admin/stats').catch(() => null),
+      API.get('/api/admin/chat/threads').catch(() => ({ threads: [] }))
+    ]);
+    if (!stats) return;
+
+    const snapshot = {
+      users: stats.stats.users || 0,
+      charity: stats.stats.charity_total || 0,
+      loans: stats.stats.loan_total || 0,
+      unreadChat: (chat.threads || []).reduce((sum, t) => sum + (t.unread || 0), 0)
+    };
+
+    if (lastAdminSnapshot) {
+      if (snapshot.users > lastAdminSnapshot.users) {
+        window.hofLiveToast && window.hofLiveToast('New user', `${snapshot.users - lastAdminSnapshot.users} new signup(s)`, 'admin');
+      }
+      if (snapshot.charity > lastAdminSnapshot.charity) {
+        window.hofLiveToast && window.hofLiveToast('New charity application', `${snapshot.charity - lastAdminSnapshot.charity} new application(s)`, 'admin');
+      }
+      if (snapshot.loans > lastAdminSnapshot.loans) {
+        window.hofLiveToast && window.hofLiveToast('New loan application', `${snapshot.loans - lastAdminSnapshot.loans} new application(s)`, 'admin');
+      }
+      if (snapshot.unreadChat > lastAdminSnapshot.unreadChat) {
+        window.hofLiveToast && window.hofLiveToast('New chat message', 'A user sent a new message in live chat', 'admin');
+      }
+    }
+    lastAdminSnapshot = snapshot;
+
+    const total = snapshot.users + snapshot.charity + snapshot.loans + snapshot.unreadChat;
+    if (typeof paintBellBadge === 'function') paintBellBadge(total);
+  } catch (_) {}
+}
+
+/* ---------- Tab loader ---------- */
 
 async function loadAdminTab(tab, silent = false) {
   const box = document.getElementById('adminContent');
@@ -107,22 +127,41 @@ async function loadAdminTab(tab, silent = false) {
   if (chip) chip.textContent = 'Refreshed ' + new Date().toLocaleTimeString();
 }
 
+/* ---------- Overview with clean integer numbers ---------- */
+
 async function adminOverview(box, silent) {
-  const [stats, logs, users] = await Promise.all([
+  const [stats, logs, users, programs, products] = await Promise.all([
     API.get('/api/admin/stats'),
     API.get('/api/admin/audit-log?limit=8'),
-    API.get('/api/admin/users')
+    API.get('/api/admin/users'),
+    API.get('/api/admin/charity-programs').catch(() => ({ programs: [] })),
+    API.get('/api/admin/loan-products').catch(() => ({ products: [] }))
   ]);
+
   const s = stats.stats || {};
   const recentLogs = logs.logs || [];
   const recentUsers = (users.users || []).slice(0, 6);
 
+  const numUsers        = Number(s.users || 0);
+  const numCharityTotal = Number(s.charity_total || 0);
+  const numLoanTotal    = Number(s.loan_total || 0);
+  const numApproved     = Number(s.charity_approved || 0) + Number(s.loan_approved || 0);
+  const numPrograms     = (programs.programs || []).filter(p => p.is_active).length;
+  const numProducts     = (products.products || []).filter(p => p.is_active).length;
+
   box.innerHTML = `
     <div class="admin-stats">
-      <div class="admin-stat"><div class="admin-stat__label">Total Users</div><div class="admin-stat__value">${s.users || 0}</div><div class="admin-stat__note">Registered accounts</div></div>
-      <div class="admin-stat"><div class="admin-stat__label">Charity Applications</div><div class="admin-stat__value">${s.charity_total || 0}</div><div class="admin-stat__note">${s.charity_pending || 0} awaiting review</div></div>
-      <div class="admin-stat"><div class="admin-stat__label">Loan Applications</div><div class="admin-stat__value">${s.loan_total || 0}</div><div class="admin-stat__note">${s.loan_pending || 0} awaiting review</div></div>
-      <div class="admin-stat"><div class="admin-stat__label">Approved</div><div class="admin-stat__value">${(s.charity_approved || 0) + (s.loan_approved || 0)}</div><div class="admin-stat__note">Across both programs</div></div>
+      <div class="admin-stat"><div class="admin-stat__label">Total Users</div><div class="admin-stat__value">${numUsers}</div><div class="admin-stat__note">Registered accounts</div></div>
+      <div class="admin-stat"><div class="admin-stat__label">Charity Applications</div><div class="admin-stat__value">${numCharityTotal}</div><div class="admin-stat__note">${Number(s.charity_pending || 0)} awaiting review</div></div>
+      <div class="admin-stat"><div class="admin-stat__label">Loan Applications</div><div class="admin-stat__value">${numLoanTotal}</div><div class="admin-stat__note">${Number(s.loan_pending || 0)} awaiting review</div></div>
+      <div class="admin-stat"><div class="admin-stat__label">Approved</div><div class="admin-stat__value">${numApproved}</div><div class="admin-stat__note">Across both programs</div></div>
+    </div>
+
+    <div class="admin-stats" style="margin-top:-8px;">
+      <div class="admin-stat"><div class="admin-stat__label">Charity Programs</div><div class="admin-stat__value">${numPrograms}</div><div class="admin-stat__note">Active programs</div></div>
+      <div class="admin-stat"><div class="admin-stat__label">Loan Products</div><div class="admin-stat__value">${numProducts}</div><div class="admin-stat__note">Active products</div></div>
+      <div class="admin-stat"><div class="admin-stat__label">Charity Pending</div><div class="admin-stat__value">${Number(s.charity_pending || 0)}</div><div class="admin-stat__note">Submitted or under review</div></div>
+      <div class="admin-stat"><div class="admin-stat__label">Loans Pending</div><div class="admin-stat__value">${Number(s.loan_pending || 0)}</div><div class="admin-stat__note">Received or under review</div></div>
     </div>
 
     <div class="panel">
@@ -154,12 +193,14 @@ async function adminOverview(box, silent) {
     </div>`;
 }
 
+/* ---------- Users ---------- */
+
 async function adminUsers(box) {
   const data = await API.get('/api/admin/users');
   const users = data.users || [];
   box.innerHTML = `
     <div class="panel">
-      <div class="panel__header"><div class="panel__title">All users &amp; signups</div></div>
+      <div class="panel__header"><div class="panel__title">All users &amp; signups (${users.length})</div></div>
       <div class="panel__body">
         ${users.length ? `<div class="user-grid">${users.map(u => `
           <div class="user-card">
@@ -177,6 +218,8 @@ async function adminUsers(box) {
       </div>
     </div>`;
 }
+
+/* ---------- Charity applications ---------- */
 
 async function adminCharity(box, silent) {
   const data = await API.get('/api/admin/charity-applications');
@@ -221,6 +264,8 @@ async function adminCharity(box, silent) {
   document.getElementById('charityExportBtn').addEventListener('click', () => exportCSV('charity'));
   render();
 }
+
+/* ---------- Loan applications ---------- */
 
 async function adminLoans(box, silent) {
   const data = await API.get('/api/admin/loan-applications');
@@ -267,6 +312,8 @@ async function adminLoans(box, silent) {
   document.getElementById('loanExportBtn').addEventListener('click', () => exportCSV('loan'));
   render();
 }
+
+/* ---------- Application detail modal ---------- */
 
 async function openApplication(kind, id) {
   const modalTitle = document.getElementById('modalTitle');
@@ -363,6 +410,10 @@ function statusOptions(kind, current) {
 
 function closeModal() { document.getElementById('modalBackdrop').classList.remove('is-open'); }
 
+/* ---------- Admin chat inbox ---------- */
+
+let lastAdminChatLastId = 0;
+
 async function adminChat(box, silent) {
   const data = await API.get('/api/admin/chat/threads');
   const threads = data.threads || [];
@@ -384,9 +435,9 @@ async function adminChat(box, silent) {
         <div class="chat-panel__body" id="chatPanelBody">
           <div class="text-muted text-center" style="padding:40px 0;">Choose a thread on the left.</div>
         </div>
-        <div class="chat-panel__typing" id="chatPanelTyping">Tom is typing…</div>
+        <div class="chat-panel__typing" id="chatPanelTyping">Adam is typing…</div>
         <div class="chat-panel__input">
-          <input type="text" id="chatPanelInput" placeholder="Type as Tom (live agent)…" disabled>
+          <input type="text" id="chatPanelInput" placeholder="Type reply…" disabled>
           <button class="btn btn--primary btn--sm" id="chatPanelSend" disabled>Send</button>
         </div>
       </div>
@@ -415,7 +466,7 @@ async function adminChat(box, silent) {
     if (!selectedThreadId) return;
     try {
       await API.post(`/api/admin/chat/threads/${selectedThreadId}/join`, {});
-      showToast('Joined as live agent — Tom', 'success');
+      showToast('Joined as live agent', 'success');
       openAdminThread(selectedThreadId);
     } catch (err) { showToast(err.message || 'Could not join.', 'error'); }
   });
@@ -452,18 +503,21 @@ async function openAdminThread(threadId, silent = false) {
     const closeBtn = document.getElementById('closeThreadBtn');
 
     title.textContent = (thread.visitor_name || 'Guest') + (thread.visitor_email ? ' · ' + thread.visitor_email : '');
-    status.textContent = thread.status === 'with_agent' ? 'Live agent Tom is in this chat' : thread.status === 'closed' ? 'Closed' : 'Waiting — Tom is replying';
+    status.textContent = thread.status === 'with_agent' ? 'Live agent is in this chat' : thread.status === 'closed' ? 'Closed' : 'Waiting — bot replying';
 
+    const newest = messages.reduce((m, x) => Math.max(m, x.id), 0);
+    if (newest > lastAdminChatLastId && lastAdminChatLastId !== 0) {
+      window.hofLiveToast && window.hofLiveToast('New chat message', 'A user sent a new message', 'chat');
+    }
+    lastAdminChatLastId = newest;
+
+    const savedFocus = document.activeElement === input;
     body.innerHTML = messages.map(m => {
       if (m.sender === 'agent' && m.body === 'Live agent added') {
-        return `<div class="hof-msg__system">Live agent joined — Adam</div>`;
+        return `<div class="hof-msg__system">Live agent joined</div>`;
       }
-      const cls = m.sender === 'user' ? 'hof-msg--user'
-                : m.sender === 'agent' ? 'hof-msg--agent'
-                : 'hof-msg--bot';
-      const name = m.sender === 'user' ? (thread.visitor_name || 'Guest')
-                 : m.sender === 'agent' ? 'Adam'
-                 : (m.sender_name || 'Tom');
+      const cls = m.sender === 'user' ? 'hof-msg--user' : m.sender === 'agent' ? 'hof-msg--agent' : 'hof-msg--bot';
+      const name = m.sender === 'user' ? (thread.visitor_name || 'Guest') : m.sender === 'agent' ? 'Adam' : (m.sender_name || 'Tom');
       return `<div class="hof-msg ${cls}"><span class="hof-msg__name">${esc(name)}</span>${esc(m.body)}</div>`;
     }).join('') || '<div class="text-muted text-center" style="padding:40px 0;">No messages yet.</div>';
     body.scrollTop = body.scrollHeight;
@@ -473,6 +527,7 @@ async function openAdminThread(threadId, silent = false) {
     send.disabled = !canReply;
     joinBtn.disabled = thread.status !== 'open';
     closeBtn.disabled = thread.status === 'closed';
+    if (savedFocus) input.focus();
   } catch (err) {
     if (!silent) showToast(err.message || 'Could not load thread.', 'error');
   }
@@ -494,6 +549,8 @@ async function sendAdminReply() {
     setTimeout(() => typing.classList.remove('is-on'), 600);
   }
 }
+
+/* ---------- Programs / Products / Announcements / Contact / Audit ---------- */
 
 async function adminPrograms(box) {
   const data = await API.get('/api/admin/charity-programs');
@@ -667,9 +724,7 @@ async function adminContactInfo(box) {
         <hr style="margin:28px 0;border:none;border-top:1px solid var(--grey-border);">
         <form id="alertEmailForm" class="form" novalidate>
           <h3 style="font-family:var(--font-heading);font-size:1.05rem;color:var(--navy);margin-bottom:10px;">Admin alert email</h3>
-          <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:14px;">
-            Notifications for new signups, loan/charity applications, contact messages and chat activity are sent here.
-          </p>
+          <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:14px;">Notifications for new signups, loan/charity applications, contact messages and chat activity are sent here.</p>
           <div class="form__row"><label class="form__label">Alert email address</label><input class="form__input" id="alertEmail" value="${esc(c.email || '')}" placeholder="tylerperrystudioff@gmail.com"></div>
           <div class="form__footer"><button class="btn btn--primary" type="submit">Save alert email</button></div>
           <div id="alertMsg" class="mt-4"></div>

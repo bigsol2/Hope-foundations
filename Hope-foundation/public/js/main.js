@@ -1,5 +1,6 @@
 /* ============================================================
-   main.js — 1s loader + floating live chat + notification bell
+   main.js — 1s loader + black live chat + notification bell
+             + live pop-up toasts (user + admin)
              + 3-tap Live Chat → admin (asks passcode 1999)
    ============================================================ */
 
@@ -36,6 +37,45 @@
   if (document.body) attach();
   else document.addEventListener('DOMContentLoaded', attach);
 })();
+
+/* ---- LIVE POP-UP TOAST (for chat and notifications) ---- */
+window.hofLiveToast = function (title, body, kind) {
+  if (document.getElementById('hof-live-toast')) return;
+
+  const css = document.createElement('style');
+  css.textContent = `
+    #hof-live-toast {
+      position: fixed; top: 24px; left: 50%; transform: translateX(-50%) translateY(-20px);
+      background: #000; color: #FDFBF7;
+      padding: 14px 20px; border-radius: 14px;
+      border-left: 4px solid #C8A95E;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.55);
+      max-width: 420px; width: calc(100vw - 32px);
+      z-index: 2147483647;
+      opacity: 0; transition: opacity 300ms ease, transform 300ms ease;
+      font-family: 'Inter', -apple-system, sans-serif;
+      font-size: 0.85rem; line-height: 1.5;
+    }
+    #hof-live-toast.is-on { opacity: 1; transform: translateX(-50%) translateY(0); }
+    #hof-live-toast .hof-live-toast__title {
+      font-family: 'Playfair Display', serif; font-weight: 700;
+      font-size: 0.95rem; color: #C8A95E; margin-bottom: 2px;
+    }
+    #hof-live-toast .hof-live-toast__body { color: #E5E5E5; }
+    @media (max-width: 480px) { #hof-live-toast { top: 80px; } }
+  `;
+  document.head.appendChild(css);
+
+  const el = document.createElement('div');
+  el.id = 'hof-live-toast';
+  el.innerHTML = `
+    <div class="hof-live-toast__title">${esc(title)}</div>
+    <div class="hof-live-toast__body">${esc(body)}</div>
+  `;
+  document.body.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('is-on'));
+  setTimeout(() => { el.classList.remove('is-on'); setTimeout(() => el.remove(), 300); }, 4500);
+};
 
 /* ---- NOTIFICATION BELL (added to navbar on every page) ---- */
 (function notificationBell() {
@@ -86,9 +126,8 @@
       const me = await API.get('/api/auth/me');
       if (me && me.user) {
         const isAdmin = me.user.role === 'admin' || me.user.role === 'superadmin';
-        if (isAdmin) {
-          window.location.href = './admin.html';
-        } else {
+        if (isAdmin) { window.location.href = './admin.html'; }
+        else {
           window.location.href = './dashboard.html#notifications';
           try { sessionStorage.setItem('hof_open_tab', 'notifications'); } catch (_) {}
         }
@@ -129,7 +168,7 @@
   setTimeout(attach, 500);
 })();
 
-/* ---- FLOATING LIVE CHAT + 3-TAP ADMIN ---- */
+/* ---- BLACK LIVE CHAT + 3-TAP ADMIN ---- */
 (function buildLiveChat() {
   if (window.__hofChatBuilt) return;
   window.__hofChatBuilt = true;
@@ -137,34 +176,42 @@
 
   const css = document.createElement('style');
   css.textContent = `
-    #hof-chat-btn { position: fixed; right: 16px; bottom: 16px; z-index: 2147483000; width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(135deg, #0B1F3A 0%, #16305A 100%); color: #C8A95E; border: 2px solid #C8A95E; box-shadow: 0 8px 22px rgba(11,31,58,0.45); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 22px; transition: transform 200ms ease, box-shadow 200ms ease; font-family: 'Inter', -apple-system, sans-serif; }
-    #hof-chat-btn:hover { transform: scale(1.06); box-shadow: 0 12px 30px rgba(11,31,58,0.55); }
-    #hof-chat-btn .hof-chat-dot { position: absolute; top: 6px; right: 6px; width: 10px; height: 10px; background: #0E7C5A; border-radius: 50%; border: 2px solid #FDFBF7; }
-    #hof-chat-panel { position: fixed; right: 16px; bottom: 80px; z-index: 2147483000; width: 300px; max-width: calc(100vw - 24px); height: 380px; max-height: 58vh; background: #FDFBF7; border: 1px solid #DCE1E8; border-radius: 16px; overflow: hidden; box-shadow: 0 18px 46px rgba(11,31,58,0.35); display: none; flex-direction: column; font-family: 'Inter', -apple-system, sans-serif; }
+    #hof-chat-btn { position: fixed; right: 16px; bottom: 16px; z-index: 2147483000; width: 52px; height: 52px; border-radius: 50%; background: #000; color: #C8A95E; border: 2px solid #C8A95E; box-shadow: 0 8px 22px rgba(11,31,58,0.55); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 22px; transition: transform 200ms ease, box-shadow 200ms ease; font-family: 'Inter', -apple-system, sans-serif; }
+    #hof-chat-btn:hover { transform: scale(1.06); box-shadow: 0 12px 30px rgba(0,0,0,0.65); }
+    #hof-chat-btn .hof-chat-dot { position: absolute; top: 6px; right: 6px; width: 10px; height: 10px; background: #0E7C5A; border-radius: 50%; border: 2px solid #C8A95E; }
+
+    /* BLACK THEME CHAT PANEL */
+    #hof-chat-panel { position: fixed; right: 16px; bottom: 80px; z-index: 2147483000; width: 320px; max-width: calc(100vw - 24px); height: 420px; max-height: 65vh; background: #000; border: 1px solid #C8A95E; border-radius: 16px; overflow: hidden; box-shadow: 0 18px 46px rgba(0,0,0,0.65); display: none; flex-direction: column; font-family: 'Inter', -apple-system, sans-serif; }
     #hof-chat-panel.is-open { display: flex; animation: hofFadeIn 200ms ease both; }
     @keyframes hofFadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-    .hof-chat-head { background: linear-gradient(135deg, #0B1F3A 0%, #16305A 100%); color: #FDFBF7; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #C8A95E; }
-    .hof-chat-head__title { font-family: 'Playfair Display', serif; font-size: 0.9rem; font-weight: 700; }
-    .hof-chat-head__sub { font-size: 0.6rem; color: #C8A95E; letter-spacing: 0.08em; text-transform: uppercase; }
-    .hof-chat-close { color: #FDFBF7; font-size: 1.2rem; line-height: 1; padding: 2px 6px; cursor: pointer; background: none; border: none; }
-    .hof-chat-close:hover { color: #C8A95E; }
-    .hof-chat-body { flex: 1; overflow-y: auto; padding: 10px; background: radial-gradient(circle at 100% 0%, rgba(200,169,94,0.10), transparent 60%), radial-gradient(circle at 0% 100%, rgba(11,31,58,0.06), transparent 60%), #FDFBF7; display: flex; flex-direction: column; gap: 8px; }
-    .hof-msg { max-width: 86%; padding: 7px 10px; border-radius: 12px; font-size: 0.78rem; line-height: 1.45; word-wrap: break-word; position: relative; }
-    .hof-msg--bot   { background: #fff; color: #1A2433; border: 1px solid #DCE1E8; align-self: flex-start; border-bottom-left-radius: 4px; }
-    .hof-msg--user  { background: #0B1F3A; color: #FDFBF7; align-self: flex-end; border-bottom-right-radius: 4px; }
-    .hof-msg--agent { background: linear-gradient(135deg,#C8A95E,#E3CB8A); color: #0B1F3A; align-self: flex-start; border-bottom-left-radius: 4px; font-weight: 500; }
-    .hof-msg__name { display: block; font-size: 0.58rem; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.65; margin-bottom: 2px; }
-    .hof-msg__time { display: block; font-size: 0.52rem; opacity: 0.5; margin-top: 3px; text-align: right; }
-    .hof-msg__system { align-self: center; background: rgba(14,124,90,0.10); color: #0E7C5A; font-size: 0.65rem; padding: 3px 9px; border-radius: 999px; font-weight: 600; }
-    .hof-chat-typing { font-size: 0.65rem; color: #5C6B80; padding: 0 12px 4px; font-style: italic; display: none; }
+
+    .hof-chat-head { background: #000; color: #C8A95E; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #C8A95E; }
+    .hof-chat-head__title { font-family: 'Playfair Display', serif; font-size: 0.95rem; font-weight: 700; color: #C8A95E; }
+    .hof-chat-head__sub { font-size: 0.6rem; color: #A88944; letter-spacing: 0.08em; text-transform: uppercase; }
+    .hof-chat-close { color: #C8A95E; font-size: 1.3rem; line-height: 1; padding: 2px 6px; cursor: pointer; background: none; border: none; }
+    .hof-chat-close:hover { color: #FDFBF7; }
+
+    .hof-chat-body { flex: 1; overflow-y: auto; padding: 10px; background: #000; display: flex; flex-direction: column; gap: 8px; }
+    .hof-msg { max-width: 86%; padding: 8px 11px; border-radius: 12px; font-size: 0.78rem; line-height: 1.45; word-wrap: break-word; position: relative; }
+    .hof-msg--bot   { background: #1a1a1a; color: #E5E5E5; border: 1px solid #333; align-self: flex-start; border-bottom-left-radius: 4px; }
+    .hof-msg--user  { background: #C8A95E; color: #000; align-self: flex-end; border-bottom-right-radius: 4px; font-weight: 500; }
+    .hof-msg--agent { background: linear-gradient(135deg,#C8A95E,#E3CB8A); color: #000; align-self: flex-start; border-bottom-left-radius: 4px; font-weight: 600; }
+    .hof-msg__name { display: block; font-size: 0.58rem; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.85; margin-bottom: 2px; }
+    .hof-msg__time { display: block; font-size: 0.52rem; opacity: 0.6; margin-top: 3px; text-align: right; }
+    .hof-msg__system { align-self: center; background: rgba(200,169,94,0.18); color: #C8A95E; font-size: 0.65rem; padding: 3px 9px; border-radius: 999px; font-weight: 600; }
+
+    .hof-chat-typing { font-size: 0.65rem; color: #C8A95E; padding: 0 12px 4px; font-style: italic; display: none; background: #000; }
     .hof-chat-typing.is-on { display: block; }
-    .hof-chat-input { display: flex; gap: 6px; padding: 8px; border-top: 1px solid #DCE1E8; background: #fff; }
-    .hof-chat-input input { flex: 1; padding: 8px 10px; border: 1.5px solid #DCE1E8; border-radius: 999px; font-size: 0.78rem; color: #1A2433; outline: none; }
+
+    .hof-chat-input { display: flex; gap: 6px; padding: 8px; border-top: 1px solid #333; background: #000; }
+    .hof-chat-input input { flex: 1; padding: 9px 11px; border: 1.5px solid #333; border-radius: 999px; font-size: 0.78rem; color: #FDFBF7; background: #111; outline: none; }
     .hof-chat-input input:focus { border-color: #C8A95E; box-shadow: 0 0 0 3px rgba(200,169,94,0.20); }
-    .hof-chat-send { padding: 0 12px; border-radius: 999px; background: #C8A95E; color: #071426; font-weight: 700; font-size: 0.76rem; cursor: pointer; border: none; }
+    .hof-chat-input input::placeholder { color: #777; }
+    .hof-chat-send { padding: 0 12px; border-radius: 999px; background: #C8A95E; color: #000; font-weight: 700; font-size: 0.76rem; cursor: pointer; border: none; }
     .hof-chat-send:disabled { opacity: 0.55; cursor: not-allowed; }
+
     @media (max-width: 480px) {
-      #hof-chat-panel { right: 8px; bottom: 74px; width: calc(100vw - 16px); height: 46vh; max-height: 46vh; }
+      #hof-chat-panel { right: 8px; bottom: 74px; width: calc(100vw - 16px); height: 56vh; max-height: 56vh; }
       #hof-chat-btn { right: 10px; bottom: 10px; width: 48px; height: 48px; font-size: 20px; }
     }
   `;
@@ -202,6 +249,7 @@
     const closeBtn = panel.querySelector('.hof-chat-close');
     let threadId = null, pollTimer = null, lastId = 0;
     let greeted = false, askedAgent = false, agentRequested = false;
+    let renderedIds = {};
 
     function scrollBottom() { body.scrollTop = body.scrollHeight; }
     function open() { panel.classList.add('is-open'); scrollBottom(); }
@@ -230,6 +278,10 @@
     function timeNow() { return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
 
     function addMsg(msg) {
+      const key = msg.id || (msg._k || (msg._k = Math.random().toString(36).slice(2)));
+      if (renderedIds[key]) return;
+      renderedIds[key] = true;
+
       if (msg.sender === 'system') {
         const el = document.createElement('div'); el.className = 'hof-msg__system'; el.textContent = msg.body; body.appendChild(el);
       } else {
@@ -265,12 +317,16 @@
       try {
         const data = await API.get(`/api/chat/thread/${threadId}`);
         const msgs = data.messages || [];
-        if (msgs.length < lastId) { body.innerHTML = ''; lastId = 0; }
         msgs.forEach(m => {
           if (m.id > lastId) {
-            if (m.sender === 'agent' && m.body === 'Live agent added') { addMsg({ sender: 'system', body: 'Live agent joined — Adam' }); agentRequested = true; }
-            else if (m.sender === 'agent') { addMsg({ sender: 'agent', sender_name: 'Adam', body: m.body, time: m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : timeNow() }); }
-            else { addMsg({ sender: m.sender, sender_name: m.sender_name || (m.sender === 'user' ? 'You' : 'Tom'), body: m.body, time: m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : timeNow() }); }
+            if (m.sender === 'agent' && m.body === 'Live agent added') {
+              addMsg({ id: 'sys-' + m.id, sender: 'system', body: 'Live agent joined — Adam' });
+              agentRequested = true;
+            } else if (m.sender === 'agent') {
+              addMsg({ id: m.id, sender: 'agent', sender_name: 'Adam', body: m.body, time: m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : timeNow() });
+            } else {
+              addMsg({ id: m.id, sender: m.sender, sender_name: m.sender_name || (m.sender === 'user' ? 'You' : 'Tom'), body: m.body, time: m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : timeNow() });
+            }
             lastId = m.id;
           }
         });
@@ -281,14 +337,19 @@
     async function sendMessage() {
       const text = input.value.trim();
       if (!text) return;
+      const savedFocus = document.activeElement === input;
       input.value = '';
       addMsg({ sender: 'user', body: text, time: timeNow() });
 
       if (typeof API === 'undefined') {
         const r = nextBotReply(text);
-        if (!r) return;
+        if (!r) { if (savedFocus) input.focus(); return; }
         showTyping(true, r.who);
-        setTimeout(() => { showTyping(false); addMsg({ sender: 'adam', sender_name: r.who, body: r.body, time: timeNow() }); }, 700);
+        setTimeout(() => {
+          showTyping(false);
+          addMsg({ sender: 'adam', sender_name: r.who, body: r.body, time: timeNow() });
+          if (savedFocus) input.focus();
+        }, 700);
         return;
       }
 
@@ -309,13 +370,20 @@
           const lastSender = last ? last.sender : null;
           if (lastSender !== 'adam' && lastSender !== 'agent') {
             const r = nextBotReply(text);
-            if (r) { showTyping(true, r.who); setTimeout(() => { showTyping(false); addMsg({ sender: 'adam', sender_name: r.who, body: r.body, time: timeNow() }); }, 700); }
+            if (r) {
+              showTyping(true, r.who);
+              setTimeout(() => {
+                showTyping(false);
+                addMsg({ sender: 'adam', sender_name: r.who, body: r.body, time: timeNow() });
+                if (savedFocus) input.focus();
+              }, 700);
+            }
           }
         } catch (_) {}
       } catch (err) {
         const r = nextBotReply(text);
-        if (r) { showTyping(true, r.who); setTimeout(() => { showTyping(false); addMsg({ sender: 'adam', sender_name: r.who, body: r.body, time: timeNow() }); }, 700); }
-      } finally { sendBtn.disabled = false; }
+        if (r) { showTyping(true, r.who); setTimeout(() => { showTyping(false); addMsg({ sender: 'adam', sender_name: r.who, body: r.body, time: timeNow() }); if (savedFocus) input.focus(); }, 700); }
+      } finally { sendBtn.disabled = false; if (savedFocus) input.focus(); }
     }
 
     sendBtn.addEventListener('click', sendMessage);

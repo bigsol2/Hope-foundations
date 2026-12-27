@@ -1,20 +1,18 @@
 /* ============================================================
-   dashboard.js — User dashboard: applications, notifications, profile
-   - Clickable stat cards
-   - Opens tab from bell click (#notifications)
+   dashboard.js — User dashboard with live pop-up notifications
    ============================================================ */
 
 let currentUser = null;
+let notifPollTimer = null;
+let lastSeenNotifId = 0;
+let lastNotifCount = -1;
 
 document.addEventListener('DOMContentLoaded', async () => {
   const logoutBtn = document.getElementById('logoutBtn');
   if (logoutBtn) logoutBtn.addEventListener('click', logoutAndRedirect);
 
   document.querySelectorAll('.dash__nav a[data-tab]').forEach(a => {
-    a.addEventListener('click', (e) => {
-      e.preventDefault();
-      switchTab(a.dataset.tab);
-    });
+    a.addEventListener('click', (e) => { e.preventDefault(); switchTab(a.dataset.tab); });
   });
 
   try {
@@ -35,10 +33,51 @@ document.addEventListener('DOMContentLoaded', async () => {
     } catch (_) {}
 
     await switchTab(initialTab);
+
+    /* Start live notification polling */
+    startNotificationPoll();
   } catch (_) {
     window.location.href = './login.html';
   }
 });
+
+function startNotificationPoll() {
+  if (notifPollTimer) return;
+  pollNotifications();
+  notifPollTimer = setInterval(pollNotifications, 15000);
+}
+
+async function pollNotifications() {
+  if (typeof API === 'undefined') return;
+  try {
+    const data = await API.get('/api/user/notifications');
+    const ns = data.notifications || [];
+    const newest = ns.reduce((m, n) => Math.max(m, n.id), 0);
+
+    if (lastSeenNotifId === 0) {
+      lastSeenNotifId = newest;
+      lastNotifCount = ns.filter(n => !n.is_read).length;
+      paintBellBadge(lastNotifCount);
+      return;
+    }
+
+    const newOnes = ns.filter(n => n.id > lastSeenNotifId);
+    if (newOnes.length) {
+      newOnes.forEach(n => {
+        if (typeof window.hofLiveToast === 'function') {
+          window.hofLiveToast(n.title || 'Notification', n.body || '', 'notif');
+        }
+      });
+      lastSeenNotifId = newest;
+    }
+
+    const unread = ns.filter(n => !n.is_read).length;
+    if (unread !== lastNotifCount) {
+      lastNotifCount = unread;
+      paintBellBadge(unread);
+    }
+  } catch (_) {}
+}
 
 async function switchTab(tab) {
   document.querySelectorAll('.dash__nav a[data-tab]').forEach(x => {
@@ -109,7 +148,6 @@ async function renderOverview(box) {
       </div>
     </div>`;
 
-  /* Clickable stat cards */
   box.querySelectorAll('.stat[data-goto]').forEach(card => {
     card.addEventListener('click', () => switchTab(card.dataset.goto));
     card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') switchTab(card.dataset.goto); });
