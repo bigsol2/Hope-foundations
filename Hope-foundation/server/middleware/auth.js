@@ -1,5 +1,7 @@
 /* ============================================================
    middleware/auth.js — JWT auth via httpOnly cookie
+   - Session cookie lasts 1 full year
+   - No forced re-login unless the token is truly invalid
    ============================================================ */
 
 const jwt = require('jsonwebtoken');
@@ -7,10 +9,12 @@ const { get } = require('../database');
 
 const COOKIE_NAME = process.env.COOKIE_NAME || 'hof_token';
 const JWT_SECRET = process.env.JWT_SECRET || 'CHANGE_ME_IN_ENV';
-const COOKIE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000; /* 30 days */
+
+/* 1 year in milliseconds */
+const COOKIE_MAX_AGE_MS = 365 * 24 * 60 * 60 * 1000;
 
 function signToken(payload) {
-  return jwt.sign(payload, JWT_SECRET, { expiresIn: '30d' });
+  return jwt.sign(payload, JWT_SECRET, { expiresIn: '365d' });
 }
 
 function setAuthCookie(res, token) {

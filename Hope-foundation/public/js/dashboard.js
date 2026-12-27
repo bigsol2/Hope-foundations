@@ -1,5 +1,8 @@
 /* ============================================================
-   dashboard.js — User dashboard with live pop-up notifications
+   dashboard.js — User dashboard
+   - Auto-restore last tab
+   - Clean 401 handling (redirect to login with message)
+   - Live pop-ups for new notifications
    ============================================================ */
 
 let currentUser = null;
@@ -17,29 +20,53 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   try {
     const me = await API.get('/api/auth/me');
-    if (!me || !me.user) return window.location.href = './login.html';
+    if (!me || !me.user) {
+      showLoginNeeded();
+      return;
+    }
     currentUser = me.user;
+
+    if (typeof HOF !== 'undefined') {
+      HOF.remember({ email: currentUser.email, name: currentUser.full_name || '', phone: currentUser.phone || '' });
+    }
 
     const title = document.getElementById('welcomeTitle');
     const sub   = document.getElementById('welcomeSubtitle');
     if (title) title.textContent = `Welcome, ${currentUser.full_name || currentUser.email}`;
     if (sub)   sub.textContent   = 'Manage your applications below.';
 
+    /* Restore last tab */
     let initialTab = 'overview';
     try {
-      const fromStorage = sessionStorage.getItem('hof_open_tab');
-      if (fromStorage) { initialTab = fromStorage; sessionStorage.removeItem('hof_open_tab'); }
+      const fromBell = sessionStorage.getItem('hof_open_tab');
+      if (fromBell) { initialTab = fromBell; sessionStorage.removeItem('hof_open_tab'); }
       else if (window.location.hash && window.location.hash.includes('notifications')) initialTab = 'notifications';
+      else {
+        const last = HOF.lastTab();
+        if (last) initialTab = last;
+      }
     } catch (_) {}
 
     await switchTab(initialTab);
-
-    /* Start live notification polling */
     startNotificationPoll();
-  } catch (_) {
-    window.location.href = './login.html';
+  } catch (err) {
+    if (err && err.status === 401) showLoginNeeded();
   }
 });
+
+function showLoginNeeded() {
+  const box = document.getElementById('dashboardContent');
+  if (box) {
+    box.innerHTML = `
+      <div class="panel">
+        <div class="panel__body text-center" style="padding:32px 16px;">
+          <h3 style="font-family:var(--font-heading);color:var(--navy);margin-bottom:8px;">Please log in again</h3>
+          <p class="text-muted" style="margin-bottom:16px;">Your session is no longer valid. Your data is safe — just log in with your correct email and password.</p>
+          <a href="./login.html" class="btn btn--primary">Go to Log In</a>
+        </div>
+      </div>`;
+  }
+}
 
 function startNotificationPoll() {
   if (notifPollTimer) return;
@@ -80,6 +107,7 @@ async function pollNotifications() {
 }
 
 async function switchTab(tab) {
+  if (typeof HOF !== 'undefined') HOF.saveLastTab(tab);
   document.querySelectorAll('.dash__nav a[data-tab]').forEach(x => {
     x.classList.toggle('is-active', x.dataset.tab === tab);
   });
@@ -97,6 +125,7 @@ async function loadTab(tab) {
     if (tab === 'notifications')  return await renderNotifications(box);
     if (tab === 'profile')        return await renderProfile(box);
   } catch (err) {
+    if (err && err.status === 401) return showLoginNeeded();
     box.innerHTML = `<div class="panel"><div class="panel__body text-center" style="color:var(--crimson);">${esc(err.message)}</div></div>`;
   }
 }
@@ -261,6 +290,13 @@ async function renderProfile(box) {
       });
       setMessage(msg, 'Profile updated.', 'success');
       showToast('Profile updated.', 'success');
+      if (typeof HOF !== 'undefined') {
+        HOF.remember({
+          email: u.email,
+          name:  document.getElementById('pfFullName').value.trim(),
+          phone: document.getElementById('pfPhone').value.trim()
+        });
+      }
     } catch (err) {
       setMessage(msg, err.message || 'Could not save.', 'error');
     } finally {
