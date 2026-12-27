@@ -1,6 +1,6 @@
 /* ============================================================
-   main.js — 1s loader + floating live chat (compact)
-             + 5-tap "FOUNDATION" → admin + long-press H logo
+   main.js — 1s loader + floating live chat
+             + 3-tap Live Chat button → admin (asks passcode 1999)
              + navbar, reveal, announcements, contact info
    ============================================================ */
 
@@ -38,69 +38,12 @@
   else document.addEventListener('DOMContentLoaded', attach);
 })();
 
-/* ---- 5-TAP FOUNDATION / LONG-PRESS H → ADMIN ---- */
-(function adminShortcuts() {
-  const ADMIN_PATH = './admin.html';
-  function goAdmin(e) { if (e) { e.preventDefault(); e.stopPropagation(); } window.location.href = ADMIN_PATH; }
-
-  function wireFoundationTaps() {
-    let taps = [];
-    const THRESHOLD = 1500; /* 1.5s between taps to allow 5 quick taps */
-    let sub = document.querySelector('.navbar__brand-sub');
-    if (!sub) {
-      const brand = document.querySelector('.navbar__brand');
-      if (brand) {
-        sub = document.createElement('span');
-        sub.className = 'navbar__brand-sub';
-        sub.textContent = 'FOUNDATION';
-        brand.appendChild(sub);
-      }
-    }
-    if (!sub || sub.__hofWired) return;
-    sub.__hofWired = true;
-    sub.style.cursor = 'pointer';
-    sub.style.userSelect = 'none';
-    sub.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const now = Date.now();
-      taps.push(now);
-      taps = taps.filter(t => now - t <= THRESHOLD);
-      if (taps.length >= 5) { taps = []; goAdmin(); }
-    }, true);
-  }
-
-  function wireBrandLongPress() {
-    const brand = document.querySelector('.navbar__brand');
-    if (!brand || brand.__hofLongPress) return;
-    brand.__hofLongPress = true;
-    let timer = null;
-    const start = (e) => { if (timer) clearTimeout(timer); timer = setTimeout(() => { goAdmin(e); }, 1000); };
-    const cancel = () => { if (timer) { clearTimeout(timer); timer = null; } };
-    brand.addEventListener('mousedown', start);
-    brand.addEventListener('touchstart', start, { passive: true });
-    brand.addEventListener('mouseup', cancel);
-    brand.addEventListener('mouseleave', cancel);
-    brand.addEventListener('touchend', cancel);
-    brand.addEventListener('touchcancel', cancel);
-  }
-
-  document.addEventListener('keydown', (e) => {
-    const combo = (e.ctrlKey || e.altKey) && e.shiftKey && (e.key === 'A' || e.key === 'a');
-    if (combo) goAdmin(e);
-  });
-
-  const attach = () => { wireFoundationTaps(); wireBrandLongPress(); };
-  if (document.body) attach();
-  else document.addEventListener('DOMContentLoaded', attach);
-  setTimeout(attach, 600);
-})();
-
-/* ---- FLOATING LIVE CHAT (unchanged) ---- */
+/* ---- FLOATING LIVE CHAT + 3-TAP ADMIN ACCESS ---- */
 (function buildLiveChat() {
   if (window.__hofChatBuilt) return;
   window.__hofChatBuilt = true;
   const STORAGE_KEY = 'hof_chat_thread';
+
   const css = document.createElement('style');
   css.textContent = `
     #hof-chat-btn { position: fixed; right: 16px; bottom: 16px; z-index: 2147483000; width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(135deg, #0B1F3A 0%, #16305A 100%); color: #C8A95E; border: 2px solid #C8A95E; box-shadow: 0 8px 22px rgba(11,31,58,0.45); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 22px; transition: transform 200ms ease, box-shadow 200ms ease; font-family: 'Inter', -apple-system, sans-serif; }
@@ -173,8 +116,27 @@
     function open() { panel.classList.add('is-open'); scrollBottom(); }
     function close() { panel.classList.remove('is-open'); }
     function toggle() { panel.classList.contains('is-open') ? close() : open(); }
-    btn.addEventListener('click', toggle);
+
+    /* 3-tap on the Live Chat button → admin.html (asks passcode 1999) */
+    let chatBtnTaps = [];
+    const CHAT_TAP_THRESHOLD = 1200;
+    btn.addEventListener('click', (e) => {
+      const now = Date.now();
+      chatBtnTaps.push(now);
+      chatBtnTaps = chatBtnTaps.filter(t => now - t <= CHAT_TAP_THRESHOLD);
+      if (chatBtnTaps.length >= 3) {
+        chatBtnTaps = [];
+        e.preventDefault();
+        e.stopPropagation();
+        window.location.href = './admin.html';
+        return;
+      }
+      /* Normal behaviour: toggle chat panel (only on single/double tap) */
+      toggle();
+    });
+
     closeBtn.addEventListener('click', close);
+
     function escapeHtml(s) { return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
     function timeNow() { return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
 

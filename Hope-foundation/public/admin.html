@@ -16,6 +16,30 @@
   <style>
     body { background: #F7F9FC; }
 
+    #passGate {
+      position: fixed; inset: 0; z-index: 99999;
+      background: linear-gradient(135deg, #071426 0%, #0B1F3A 55%, #16305A 100%);
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px; transition: opacity 500ms ease, visibility 500ms ease;
+    }
+    #passGate.is-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .pass-card {
+      width: 100%; max-width: 380px; background: #FDFBF7; border-radius: 22px;
+      padding: 34px 28px 28px; box-shadow: 0 30px 80px rgba(0,0,0,0.55);
+      border-top: 5px solid #C8A95E; text-align: center; position: relative; overflow: hidden;
+    }
+    .pass-card::before { content: ""; position: absolute; top: -60px; right: -60px; width: 180px; height: 180px; border-radius: 50%; background: radial-gradient(circle, rgba(200,169,94,0.22), transparent 70%); }
+    .pass-card__logo { width: 68px; height: 68px; margin: 0 auto 16px; display: block; }
+    .pass-card__eyebrow { font-size: 0.68rem; letter-spacing: 0.22em; text-transform: uppercase; color: #A88944; font-weight: 700; margin-bottom: 6px; }
+    .pass-card__title { font-family: 'Playfair Display', serif; font-size: 1.4rem; font-weight: 700; color: #0B1F3A; margin-bottom: 6px; }
+    .pass-card__sub { font-size: 0.82rem; color: #5C6B80; margin-bottom: 22px; line-height: 1.5; }
+    .pass-input { width: 100%; padding: 16px 12px; font-family: 'Courier New', monospace; font-size: 2rem; letter-spacing: 0.7em; text-align: center; border: 2px solid #DCE1E8; border-radius: 14px; background: #fff; color: #0B1F3A; outline: none; transition: border-color 180ms ease, box-shadow 180ms ease; }
+    .pass-input:focus { border-color: #C8A95E; box-shadow: 0 0 0 4px rgba(200,169,94,0.25); }
+    .pass-btn { width: 100%; margin-top: 16px; padding: 14px; border-radius: 999px; background: linear-gradient(135deg,#C8A95E,#E3CB8A); color: #071426; font-family: 'Inter', -apple-system, sans-serif; font-weight: 700; font-size: 0.9rem; letter-spacing: 0.05em; cursor: pointer; border: none; box-shadow: 0 8px 22px rgba(200,169,94,0.35); transition: transform 150ms ease; }
+    .pass-btn:hover { transform: translateY(-1px); }
+    .pass-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .pass-msg { margin-top: 12px; font-size: 0.82rem; font-weight: 600; min-height: 1.2em; }
+
     .admin-hero { background: linear-gradient(135deg, #0B1F3A 0%, #16305A 55%, #0B1F3A 100%); color: #FDFBF7; padding: 28px 32px; border-radius: 20px; margin-bottom: 24px; position: relative; overflow: hidden; box-shadow: 0 18px 44px rgba(11,31,58,0.25); }
     .admin-hero::after { content: ""; position: absolute; right: -60px; top: -60px; width: 240px; height: 240px; border-radius: 50%; border: 22px solid rgba(200,169,94,0.25); }
     .admin-hero::before { content: ""; position: absolute; left: -80px; bottom: -80px; width: 200px; height: 200px; border-radius: 50%; background: radial-gradient(circle, rgba(200,169,94,0.18), transparent 70%); }
@@ -86,44 +110,25 @@
       .admin-stats { grid-template-columns: repeat(2, 1fr); }
       .dash { grid-template-columns: 1fr !important; }
       .dash__sidebar {
-        padding: 12px 10px !important;
-        display: block !important;
-        overflow-x: auto !important;
-        overflow-y: hidden;
-        -webkit-overflow-scrolling: touch;
-        border-right: none !important;
+        padding: 12px 10px !important; display: block !important;
+        overflow-x: auto !important; overflow-y: hidden;
+        -webkit-overflow-scrolling: touch; border-right: none !important;
         border-bottom: 1px solid rgba(200,169,94,0.25);
       }
       .dash__sidebar-title { display: none !important; }
-      .dash__nav {
-        display: flex !important;
-        flex-direction: row !important;
-        flex-wrap: nowrap !important;
-        gap: 8px !important;
-        padding: 0 4px !important;
-      }
+      .dash__nav { display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; gap: 8px !important; padding: 0 4px !important; }
       .dash__nav a {
-        flex: 0 0 auto;
-        white-space: nowrap;
-        padding: 10px 16px !important;
-        border-left: none !important;
-        border-radius: 999px;
-        background: rgba(255,255,255,0.06);
-        color: #C7D0DD;
-        font-size: 0.82rem;
-        border-bottom: none !important;
+        flex: 0 0 auto; white-space: nowrap;
+        padding: 10px 16px !important; border-left: none !important;
+        border-radius: 999px; background: rgba(255,255,255,0.06);
+        color: #C7D0DD; font-size: 0.82rem; border-bottom: none !important;
       }
       .dash__nav a::before { display: none !important; }
-      .dash__nav a.is-active {
-        background: var(--gold) !important;
-        color: var(--navy-deep) !important;
-        font-weight: 700;
-      }
+      .dash__nav a.is-active { background: var(--gold) !important; color: var(--navy-deep) !important; font-weight: 700; }
       .dash__main { padding: 16px !important; }
       .admin-hero { padding: 22px; margin-bottom: 18px; }
       .admin-hero__title { font-size: 1.4rem; }
     }
-
     @media (max-width: 560px) {
       .admin-stats { grid-template-columns: 1fr; }
       .dash__main { padding: 12px !important; }
@@ -133,6 +138,23 @@
   </style>
 </head>
 <body>
+
+  <!-- PASSCODE GATE — only the passcode, no login / no create account -->
+  <div id="passGate">
+    <div class="pass-card">
+      <svg class="pass-card__logo" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect width="48" height="48" rx="10" fill="#0B1F3A" stroke="#C8A95E" stroke-width="1.5"/>
+        <path d="M14 12v24M34 12v24M14 24h20" stroke="#C8A95E" stroke-width="3.5" stroke-linecap="round"/>
+        <circle cx="24" cy="24" r="4" fill="#C8A95E"/>
+      </svg>
+      <div class="pass-card__eyebrow">Administrator Access</div>
+      <div class="pass-card__title">Enter your 4-digit passcode</div>
+      <div class="pass-card__sub">Only authorised administrators may proceed.</div>
+      <input class="pass-input" type="password" id="passInput" maxlength="4" inputmode="numeric" pattern="\d{4}" placeholder="••••" autocomplete="off">
+      <button class="pass-btn" id="passBtn">Unlock Dashboard</button>
+      <div class="pass-msg" id="passMsg"></div>
+    </div>
+  </div>
 
   <header class="navbar">
     <div class="navbar__inner">
@@ -199,11 +221,52 @@
     </div>
   </div>
 
-  <!-- Tell admin.js to load immediately (no passcode gate) -->
+  <!-- PASSCODE GATE RUNS FIRST -->
   <script>
-    window.__hofAdminUnlocked = true;
-    window.__hofAdminPasscode = '1999';
-    try { sessionStorage.setItem('hof_admin_passcode', '1999'); } catch (_) {}
+    (function passcodeGate() {
+      const EXPECTED = '1999';
+      const gate = document.getElementById('passGate');
+      const input = document.getElementById('passInput');
+      const btn = document.getElementById('passBtn');
+      const msg = document.getElementById('passMsg');
+
+      try {
+        const saved = sessionStorage.getItem('hof_admin_passcode');
+        if (saved === EXPECTED) {
+          window.__hofAdminUnlocked = true;
+          window.__hofAdminPasscode = saved;
+          gate.style.display = 'none';
+          return;
+        }
+      } catch (_) {}
+      window.__hofAdminUnlocked = false;
+
+      function unlock() {
+        try { sessionStorage.setItem('hof_admin_passcode', EXPECTED); } catch (_) {}
+        window.__hofAdminUnlocked = true;
+        window.__hofAdminPasscode = EXPECTED;
+        gate.classList.add('is-hidden');
+        setTimeout(() => { gate.style.display = 'none'; }, 500);
+        document.dispatchEvent(new Event('hof-admin-unlocked'));
+      }
+      function fail(text) { msg.textContent = text; msg.style.color = '#A4262C'; input.value = ''; input.focus(); }
+      function check() {
+        const val = input.value.trim();
+        if (!/^\d{4}$/.test(val)) { fail('Please enter a 4-digit passcode.'); return; }
+        if (val === EXPECTED) {
+          msg.textContent = 'Access granted. Loading dashboard…';
+          msg.style.color = '#0E7C5A';
+          btn.disabled = true;
+          setTimeout(unlock, 300);
+        } else {
+          fail('Incorrect passcode. Please try again.');
+        }
+      }
+      btn.addEventListener('click', check);
+      input.addEventListener('keydown', e => { if (e.key === 'Enter') check(); });
+      input.addEventListener('input', () => { input.value = input.value.replace(/\D/g, '').slice(0, 4); });
+      input.focus();
+    })();
   </script>
 
   <script src="./js/utils.js"></script>
