@@ -1,6 +1,6 @@
 /* ============================================================
-   main.js — 1s loader + black live chat + notification bell
-             + live pop-up toasts (user + admin)
+   main.js — 1s loader + black live chat (24h sessions)
+             + notification bell + live pop-ups
              + 3-tap Live Chat → admin (asks passcode 1999)
    ============================================================ */
 
@@ -38,72 +38,35 @@
   else document.addEventListener('DOMContentLoaded', attach);
 })();
 
-/* ---- LIVE POP-UP TOAST (for chat and notifications) ---- */
+/* ---- LIVE POP-UP TOAST ---- */
 window.hofLiveToast = function (title, body, kind) {
   if (document.getElementById('hof-live-toast')) return;
-
   const css = document.createElement('style');
   css.textContent = `
-    #hof-live-toast {
-      position: fixed; top: 24px; left: 50%; transform: translateX(-50%) translateY(-20px);
-      background: #000; color: #FDFBF7;
-      padding: 14px 20px; border-radius: 14px;
-      border-left: 4px solid #C8A95E;
-      box-shadow: 0 16px 40px rgba(0,0,0,0.55);
-      max-width: 420px; width: calc(100vw - 32px);
-      z-index: 2147483647;
-      opacity: 0; transition: opacity 300ms ease, transform 300ms ease;
-      font-family: 'Inter', -apple-system, sans-serif;
-      font-size: 0.85rem; line-height: 1.5;
-    }
+    #hof-live-toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%) translateY(-20px); background: #000; color: #FDFBF7; padding: 14px 20px; border-radius: 14px; border-left: 4px solid #C8A95E; box-shadow: 0 16px 40px rgba(0,0,0,0.55); max-width: 420px; width: calc(100vw - 32px); z-index: 2147483647; opacity: 0; transition: opacity 300ms ease, transform 300ms ease; font-family: 'Inter', -apple-system, sans-serif; font-size: 0.85rem; line-height: 1.5; }
     #hof-live-toast.is-on { opacity: 1; transform: translateX(-50%) translateY(0); }
-    #hof-live-toast .hof-live-toast__title {
-      font-family: 'Playfair Display', serif; font-weight: 700;
-      font-size: 0.95rem; color: #C8A95E; margin-bottom: 2px;
-    }
+    #hof-live-toast .hof-live-toast__title { font-family: 'Playfair Display', serif; font-weight: 700; font-size: 0.95rem; color: #C8A95E; margin-bottom: 2px; }
     #hof-live-toast .hof-live-toast__body { color: #E5E5E5; }
     @media (max-width: 480px) { #hof-live-toast { top: 80px; } }
   `;
   document.head.appendChild(css);
-
   const el = document.createElement('div');
   el.id = 'hof-live-toast';
-  el.innerHTML = `
-    <div class="hof-live-toast__title">${esc(title)}</div>
-    <div class="hof-live-toast__body">${esc(body)}</div>
-  `;
+  el.innerHTML = `<div class="hof-live-toast__title">${esc(title)}</div><div class="hof-live-toast__body">${esc(body)}</div>`;
   document.body.appendChild(el);
   requestAnimationFrame(() => el.classList.add('is-on'));
   setTimeout(() => { el.classList.remove('is-on'); setTimeout(() => el.remove(), 300); }, 4500);
 };
 
-/* ---- NOTIFICATION BELL (added to navbar on every page) ---- */
+/* ---- NOTIFICATION BELL ---- */
 (function notificationBell() {
   if (window.__hofBellBuilt) return;
   window.__hofBellBuilt = true;
-
   const css = document.createElement('style');
   css.textContent = `
-    #hof-bell-btn {
-      position: relative;
-      width: 40px; height: 40px; border-radius: 50%;
-      background: rgba(255,255,255,0.08);
-      color: #C8A95E;
-      border: 1px solid rgba(200,169,94,0.35);
-      display: inline-flex; align-items: center; justify-content: center;
-      font-size: 1.1rem; cursor: pointer;
-      transition: transform 150ms ease;
-      font-family: 'Inter', -apple-system, sans-serif;
-    }
+    #hof-bell-btn { position: relative; width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,0.08); color: #C8A95E; border: 1px solid rgba(200,169,94,0.35); display: inline-flex; align-items: center; justify-content: center; font-size: 1.1rem; cursor: pointer; transition: transform 150ms ease; font-family: 'Inter', -apple-system, sans-serif; }
     #hof-bell-btn:hover { transform: scale(1.06); }
-    #hof-bell-badge {
-      position: absolute; top: -4px; right: -4px;
-      min-width: 18px; height: 18px; padding: 0 4px;
-      border-radius: 999px; background: #A4262C;
-      color: #fff; font-size: 0.65rem; font-weight: 700;
-      display: none; align-items: center; justify-content: center;
-      border: 2px solid var(--navy);
-    }
+    #hof-bell-badge { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; background: #A4262C; color: #fff; font-size: 0.65rem; font-weight: 700; display: none; align-items: center; justify-content: center; border: 2px solid var(--navy); }
   `;
   document.head.appendChild(css);
 
@@ -126,11 +89,8 @@ window.hofLiveToast = function (title, body, kind) {
       const me = await API.get('/api/auth/me');
       if (me && me.user) {
         const isAdmin = me.user.role === 'admin' || me.user.role === 'superadmin';
-        if (isAdmin) { window.location.href = './admin.html'; }
-        else {
-          window.location.href = './dashboard.html#notifications';
-          try { sessionStorage.setItem('hof_open_tab', 'notifications'); } catch (_) {}
-        }
+        if (isAdmin) window.location.href = './admin.html';
+        else { try { sessionStorage.setItem('hof_open_tab', 'notifications'); } catch (_) {} window.location.href = './dashboard.html#notifications'; }
         return;
       }
     } catch (_) {}
@@ -168,7 +128,7 @@ window.hofLiveToast = function (title, body, kind) {
   setTimeout(attach, 500);
 })();
 
-/* ---- BLACK LIVE CHAT + 3-TAP ADMIN ---- */
+/* ---- BLACK LIVE CHAT (24h expiry) + 3-TAP ADMIN ---- */
 (function buildLiveChat() {
   if (window.__hofChatBuilt) return;
   window.__hofChatBuilt = true;
@@ -180,7 +140,6 @@ window.hofLiveToast = function (title, body, kind) {
     #hof-chat-btn:hover { transform: scale(1.06); box-shadow: 0 12px 30px rgba(0,0,0,0.65); }
     #hof-chat-btn .hof-chat-dot { position: absolute; top: 6px; right: 6px; width: 10px; height: 10px; background: #0E7C5A; border-radius: 50%; border: 2px solid #C8A95E; }
 
-    /* BLACK THEME CHAT PANEL */
     #hof-chat-panel { position: fixed; right: 16px; bottom: 80px; z-index: 2147483000; width: 320px; max-width: calc(100vw - 24px); height: 420px; max-height: 65vh; background: #000; border: 1px solid #C8A95E; border-radius: 16px; overflow: hidden; box-shadow: 0 18px 46px rgba(0,0,0,0.65); display: none; flex-direction: column; font-family: 'Inter', -apple-system, sans-serif; }
     #hof-chat-panel.is-open { display: flex; animation: hofFadeIn 200ms ease both; }
     @keyframes hofFadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
@@ -190,6 +149,9 @@ window.hofLiveToast = function (title, body, kind) {
     .hof-chat-head__sub { font-size: 0.6rem; color: #A88944; letter-spacing: 0.08em; text-transform: uppercase; }
     .hof-chat-close { color: #C8A95E; font-size: 1.3rem; line-height: 1; padding: 2px 6px; cursor: pointer; background: none; border: none; }
     .hof-chat-close:hover { color: #FDFBF7; }
+
+    .hof-chat-sessionbar { background: #0e0e0e; color: #C8A95E; font-size: 0.65rem; padding: 5px 12px; border-bottom: 1px solid #222; letter-spacing: 0.04em; display: flex; justify-content: space-between; }
+    .hof-chat-sessionbar.is-expired { color: #A4262C; }
 
     .hof-chat-body { flex: 1; overflow-y: auto; padding: 10px; background: #000; display: flex; flex-direction: column; gap: 8px; }
     .hof-msg { max-width: 86%; padding: 8px 11px; border-radius: 12px; font-size: 0.78rem; line-height: 1.45; word-wrap: break-word; position: relative; }
@@ -207,6 +169,7 @@ window.hofLiveToast = function (title, body, kind) {
     .hof-chat-input input { flex: 1; padding: 9px 11px; border: 1.5px solid #333; border-radius: 999px; font-size: 0.78rem; color: #FDFBF7; background: #111; outline: none; }
     .hof-chat-input input:focus { border-color: #C8A95E; box-shadow: 0 0 0 3px rgba(200,169,94,0.20); }
     .hof-chat-input input::placeholder { color: #777; }
+    .hof-chat-input input:disabled { opacity: 0.55; }
     .hof-chat-send { padding: 0 12px; border-radius: 999px; background: #C8A95E; color: #000; font-weight: 700; font-size: 0.76rem; cursor: pointer; border: none; }
     .hof-chat-send:disabled { opacity: 0.55; cursor: not-allowed; }
 
@@ -229,6 +192,10 @@ window.hofLiveToast = function (title, body, kind) {
       <div><div class="hof-chat-head__title">Live Chat</div><div class="hof-chat-head__sub">Tyler Perry Hope &amp; Foundation</div></div>
       <button class="hof-chat-close" aria-label="Close">×</button>
     </div>
+    <div class="hof-chat-sessionbar" id="hof-chat-sessionbar">
+      <span id="hof-chat-session-text">Session: 24 hours</span>
+      <span id="hof-chat-session-time"></span>
+    </div>
     <div class="hof-chat-body" id="hof-chat-body"></div>
     <div class="hof-chat-typing" id="hof-chat-typing">Tom is typing…</div>
     <div class="hof-chat-input">
@@ -247,9 +214,14 @@ window.hofLiveToast = function (title, body, kind) {
     const input = panel.querySelector('#hof-chat-input');
     const sendBtn = panel.querySelector('#hof-chat-send');
     const closeBtn = panel.querySelector('.hof-chat-close');
+    const sessionText = panel.querySelector('#hof-chat-session-text');
+    const sessionTime = panel.querySelector('#hof-chat-session-time');
+    const sessionBar = panel.querySelector('#hof-chat-sessionbar');
+
     let threadId = null, pollTimer = null, lastId = 0;
     let greeted = false, askedAgent = false, agentRequested = false;
     let renderedIds = {};
+    let expired = false;
 
     function scrollBottom() { body.scrollTop = body.scrollHeight; }
     function open() { panel.classList.add('is-open'); scrollBottom(); }
@@ -262,13 +234,7 @@ window.hofLiveToast = function (title, body, kind) {
       const now = Date.now();
       chatBtnTaps.push(now);
       chatBtnTaps = chatBtnTaps.filter(t => now - t <= CHAT_TAP_THRESHOLD);
-      if (chatBtnTaps.length >= 3) {
-        chatBtnTaps = [];
-        e.preventDefault();
-        e.stopPropagation();
-        window.location.href = './admin.html';
-        return;
-      }
+      if (chatBtnTaps.length >= 3) { chatBtnTaps = []; e.preventDefault(); e.stopPropagation(); window.location.href = './admin.html'; return; }
       toggle();
     });
 
@@ -281,7 +247,6 @@ window.hofLiveToast = function (title, body, kind) {
       const key = msg.id || (msg._k || (msg._k = Math.random().toString(36).slice(2)));
       if (renderedIds[key]) return;
       renderedIds[key] = true;
-
       if (msg.sender === 'system') {
         const el = document.createElement('div'); el.className = 'hof-msg__system'; el.textContent = msg.body; body.appendChild(el);
       } else {
@@ -300,6 +265,7 @@ window.hofLiveToast = function (title, body, kind) {
     const MSG_HELLO = "Hi, I'm Tom, how can I help you?";
     const MSG_ASK = "Would you like to talk to a live agent?";
     const MSG_SOON = "An agent will be with you shortly.";
+    const MSG_ENDED = "This chat session has ended (24 hours). Starting a new session…";
 
     function looksLikeYes(text) { return /\b(yes|yeah|yep|sure|ok|okay|please|agent|live\s*agent|human|talk|speak|connect|representative|someone)\b/i.test(text || ''); }
 
@@ -312,11 +278,48 @@ window.hofLiveToast = function (title, body, kind) {
       return { who: 'Tom', body: MSG_SOON };
     }
 
+    function setSessionBar(hoursLeft, isExpired) {
+      if (!sessionBar) return;
+      if (isExpired) {
+        sessionBar.classList.add('is-expired');
+        sessionText.textContent = 'Chat session ended';
+        sessionTime.textContent = '24h passed';
+        return;
+      }
+      sessionBar.classList.remove('is-expired');
+      sessionText.textContent = 'Session: 24 hours';
+      if (hoursLeft > 0) {
+        const h = Math.floor(hoursLeft);
+        const m = Math.round((hoursLeft - h) * 60);
+        sessionTime.textContent = h > 0 ? `${h}h ${m}m left` : `${m}m left`;
+      } else {
+        sessionTime.textContent = '';
+      }
+    }
+
+    async function resetThread() {
+      threadId = null;
+      lastId = 0;
+      renderedIds = {};
+      body.innerHTML = '';
+      expired = false;
+      greeted = false; askedAgent = false; agentRequested = false;
+      input.disabled = false; sendBtn.disabled = false;
+      try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+    }
+
     async function loadThread() {
       if (!threadId || typeof API === 'undefined') return;
       try {
         const data = await API.get(`/api/chat/thread/${threadId}`);
         const msgs = data.messages || [];
+        if (data.thread && data.thread.status === 'closed') {
+          expired = true;
+          setSessionBar(0, true);
+          input.disabled = true; sendBtn.disabled = true;
+        } else {
+          setSessionBar(data.hours_left || 0, false);
+        }
         msgs.forEach(m => {
           if (m.id > lastId) {
             if (m.sender === 'agent' && m.body === 'Live agent added') {
@@ -341,15 +344,18 @@ window.hofLiveToast = function (title, body, kind) {
       input.value = '';
       addMsg({ sender: 'user', body: text, time: timeNow() });
 
+      if (expired) {
+        addMsg({ sender: 'system', body: MSG_ENDED });
+        await resetThread();
+        addMsg({ sender: 'adam', sender_name: 'Tom', body: MSG_HELLO, time: timeNow() });
+        greeted = true;
+      }
+
       if (typeof API === 'undefined') {
         const r = nextBotReply(text);
         if (!r) { if (savedFocus) input.focus(); return; }
         showTyping(true, r.who);
-        setTimeout(() => {
-          showTyping(false);
-          addMsg({ sender: 'adam', sender_name: r.who, body: r.body, time: timeNow() });
-          if (savedFocus) input.focus();
-        }, 700);
+        setTimeout(() => { showTyping(false); addMsg({ sender: 'adam', sender_name: r.who, body: r.body, time: timeNow() }); if (savedFocus) input.focus(); }, 700);
         return;
       }
 
@@ -361,7 +367,22 @@ window.hofLiveToast = function (title, body, kind) {
           try { localStorage.setItem(STORAGE_KEY, String(threadId)); } catch (_) {}
           await loadThread();
         }
-        await API.post(`/api/chat/thread/${threadId}/message`, { body: text });
+        try {
+          await API.post(`/api/chat/thread/${threadId}/message`, { body: text });
+        } catch (sendErr) {
+          if (sendErr && sendErr.status === 410) {
+            /* Session expired → start a fresh one */
+            addMsg({ sender: 'system', body: MSG_ENDED });
+            await resetThread();
+            const start = await API.post('/api/chat/start', {});
+            threadId = start.thread_id;
+            try { localStorage.setItem(STORAGE_KEY, String(threadId)); } catch (_) {}
+            await loadThread();
+            addMsg({ sender: 'adam', sender_name: 'Tom', body: MSG_HELLO, time: timeNow() });
+            greeted = true;
+            await API.post(`/api/chat/thread/${threadId}/message`, { body: text });
+          } else { throw sendErr; }
+        }
         await loadThread();
         try {
           const t = await API.get(`/api/chat/thread/${threadId}`);
@@ -372,11 +393,7 @@ window.hofLiveToast = function (title, body, kind) {
             const r = nextBotReply(text);
             if (r) {
               showTyping(true, r.who);
-              setTimeout(() => {
-                showTyping(false);
-                addMsg({ sender: 'adam', sender_name: r.who, body: r.body, time: timeNow() });
-                if (savedFocus) input.focus();
-              }, 700);
+              setTimeout(() => { showTyping(false); addMsg({ sender: 'adam', sender_name: r.who, body: r.body, time: timeNow() }); if (savedFocus) input.focus(); }, 700);
             }
           }
         } catch (_) {}
@@ -394,11 +411,22 @@ window.hofLiveToast = function (title, body, kind) {
       try { stored = localStorage.getItem(STORAGE_KEY); } catch (_) {}
       if (!stored || typeof API === 'undefined') return;
       threadId = stored;
-      try { await loadThread(); startPolling(); }
-      catch (_) { threadId = null; try { localStorage.removeItem(STORAGE_KEY); } catch (_) {} }
+      try {
+        const data = await API.get(`/api/chat/thread/${threadId}`);
+        if (data.thread && data.thread.status === 'closed') {
+          /* Expired → start a new session silently */
+          await resetThread();
+          return;
+        }
+        await loadThread();
+        startPolling();
+      } catch (_) {
+        threadId = null;
+        try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+      }
     })();
 
-    btn.addEventListener('click', () => { if (threadId) startPolling(); });
+    btn.addEventListener('click', () => { if (threadId && !expired) startPolling(); });
     btn.addEventListener('click', () => {
       if (greeted) return;
       greeted = true;
