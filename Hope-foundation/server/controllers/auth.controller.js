@@ -1,5 +1,9 @@
 /* ============================================================
    controllers/auth.controller.js
+   - Every send-code generates a fresh 6-digit code
+   - All previous codes for the same destination are invalidated
+   - Every code issued is saved as an admin "activity" via auditService
+     so it appears in the admin Overview + Audit Log
    ============================================================ */
 
 const crypto = require('crypto');
@@ -15,6 +19,14 @@ const { isValidEmail, str } = require('../middleware/validate');
 function makeCode() { return String(crypto.randomInt(100000, 999999)); }
 
 function storeCode(channel, destination, purpose) {
+  /* Invalidate any previous unused codes for the same destination + purpose */
+  try {
+    run(
+      'UPDATE verification_codes SET used = 1 WHERE channel = ? AND destination = ? AND purpose = ? AND used = 0',
+      [channel, destination, purpose]
+    );
+  } catch (_) {}
+
   const code = makeCode();
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
   run(
@@ -35,6 +47,7 @@ function consumeCode(channel, destination, purpose, code) {
   return true;
 }
 
+/* -------- Send verification code (signup OR reset) -------- */
 async function sendCode(req, res, next) {
   try {
     const channel = str(req.body.channel, 20);
@@ -47,7 +60,13 @@ async function sendCode(req, res, next) {
     }
 
     const code = storeCode(channel, destination, 'signup');
-    auditService.log(req, 'signup.send_code', 'signup', null, { channel, destination, code });
+
+    /* Save as admin activity (appears in Overview + Audit Log) */
+    auditService.log(req, 'signup.send_code', 'verification_code', null, {
+      channel, destination, code
+    });
+
+    /* Also email the admin */
     adminAlert.alert('Signup verification code requested',
       `Channel: ${channel}\nDestination: ${destination}\nCode: ${code}`);
 
@@ -62,6 +81,7 @@ async function sendCode(req, res, next) {
     } else {
       devCode = code;
     }
+
     res.json({ message: 'Verification code sent.', channel, destination, devCode });
   } catch (err) { next(err); }
 }
@@ -76,6 +96,7 @@ function verifyCode(req, res, next) {
     }
     const ok = consumeCode(channel, destination, 'signup', code);
     if (!ok) return res.status(400).json({ message: 'Invalid or expired code.' });
+
     auditService.log(req, 'signup.code_verified', 'signup', null, { channel, destination });
     res.json({ message: 'Code verified.', channel, destination });
   } catch (err) { next(err); }
@@ -206,13 +227,18 @@ async function forgotPassword(req, res, next) {
     const user = get('SELECT id, email FROM users WHERE email = ?', [email]);
     const generic = { message: 'If that email is registered, a 6-digit reset code has been sent.' };
     if (!user) return res.json(generic);
+
     const code = storeCode('email', email, 'reset');
-    auditService.log(req, 'user.forgot_password', 'user', user.id, { code });
+
+    /* Save as admin activity */
+    auditService.log(req, 'user.forgot_password', 'verification_code', user.id, { email, code });
     adminAlert.alert('Password reset requested', `Email: ${email}\nCode: ${code}`);
+
     const emailResult = await emailService.send(
       email, 'Your Tyler Perry Hope & Foundation password reset code',
       `Your 6-digit password reset code is: ${code}\n\nThis code expires in 10 minutes.`
     );
+
     const response = { ...generic };
     if (!process.env.SMTP_HOST || !emailResult || !emailResult.sent) {
       response.devCode = code;

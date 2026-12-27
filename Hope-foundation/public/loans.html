@@ -47,6 +47,53 @@
     .trust-banner p:last-child { margin-bottom: 0; }
     .trust-banner strong { color: var(--navy); }
 
+    /* TOP CODE BANNER (5s fade) */
+    .code-banner {
+      position: fixed;
+      top: 84px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      background: linear-gradient(135deg, #0B1F3A 0%, #16305A 100%);
+      color: #FDFBF7;
+      padding: 18px 26px;
+      border-radius: 18px;
+      border: 2px solid #C8A95E;
+      box-shadow: 0 24px 60px rgba(11,31,58,0.55);
+      text-align: center;
+      max-width: calc(100vw - 32px);
+      min-width: 280px;
+      z-index: 2147483647;
+      opacity: 0;
+      transition: opacity 500ms ease, transform 500ms ease;
+      font-family: 'Inter', -apple-system, sans-serif;
+    }
+    .code-banner.is-on { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .code-banner__eyebrow {
+      font-size: 0.65rem; letter-spacing: 0.22em; text-transform: uppercase;
+      color: #C8A95E; font-weight: 700; margin-bottom: 4px;
+    }
+    .code-banner__code {
+      font-family: 'Courier New', monospace;
+      font-size: 2.4rem; font-weight: 700;
+      letter-spacing: 0.35em; color: #E3CB8A;
+      margin: 6px 0;
+      text-shadow: 0 4px 14px rgba(200,169,94,0.35);
+    }
+    .code-banner__hint {
+      font-size: 0.78rem; color: #C7D0DD; margin-top: 4px;
+    }
+    .code-banner__fade {
+      height: 3px; background: rgba(200,169,94,0.35); border-radius: 999px;
+      margin-top: 10px; overflow: hidden;
+    }
+    .code-banner__fade span {
+      display: block; height: 100%; width: 100%;
+      background: linear-gradient(90deg, #C8A95E, #E3CB8A);
+      transform-origin: left;
+      animation: hofCodeFade 5s linear forwards;
+    }
+    @keyframes hofCodeFade { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
     .mem-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 20px 0; }
     .mem-card { border-radius: 18px; padding: 24px 22px; position: relative; overflow: hidden; box-shadow: 0 18px 44px rgba(11,31,58,0.15); border: 2px solid var(--gold); color: #0B1F3A; background: linear-gradient(135deg, #f5e3b3 0%, #E3CB8A 45%, #C8A95E 100%); }
     .mem-card--vip { background: linear-gradient(135deg, #0B1F3A 0%, #16305A 55%, #0B1F3A 100%); color: #FDFBF7; border-color: #C8A95E; }
@@ -59,43 +106,12 @@
     .mem-card--vip .mem-card__payoff { color: #E3CB8A; }
     .mem-card__payoff strong { font-size: 1.2rem; }
 
-    /* Very Important notice — payment via live agent */
-    .mem-pay-notice {
-      margin: 24px 0 16px;
-      padding: 20px 22px;
-      border-radius: 16px;
-      background: linear-gradient(135deg, #A4262C 0%, #7A1A1F 100%);
-      color: #FDFBF7;
-      position: relative;
-      overflow: hidden;
-      box-shadow: 0 16px 40px rgba(164,38,44,0.32);
-      border-left: 5px solid #C8A95E;
-    }
-    .mem-pay-notice::after {
-      content: ""; position: absolute; right: -50px; top: -50px;
-      width: 160px; height: 160px; border-radius: 50%;
-      border: 16px solid rgba(200,169,94,0.25);
-    }
-    .mem-pay-notice__eyebrow {
-      font-size: 0.68rem; letter-spacing: 0.22em; text-transform: uppercase;
-      color: #E3CB8A; font-weight: 700; margin-bottom: 6px;
-    }
-    .mem-pay-notice__title {
-      font-family: 'Playfair Display', serif; font-size: 1.35rem;
-      font-weight: 700; line-height: 1.25; margin-bottom: 8px;
-    }
-    .mem-pay-notice__text {
-      font-size: 0.9rem; line-height: 1.6; color: #F5DADA; margin-bottom: 14px;
-    }
-    .mem-pay-notice__btn {
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 12px 22px; border-radius: 999px;
-      background: #C8A95E; color: #0B1F3A;
-      font-weight: 700; font-size: 0.88rem; letter-spacing: 0.03em;
-      cursor: pointer; border: none;
-      box-shadow: 0 8px 20px rgba(200,169,94,0.35);
-      transition: transform 150ms ease, background 150ms ease;
-    }
+    .mem-pay-notice { margin: 24px 0 16px; padding: 20px 22px; border-radius: 16px; background: linear-gradient(135deg, #A4262C 0%, #7A1A1F 100%); color: #FDFBF7; position: relative; overflow: hidden; box-shadow: 0 16px 40px rgba(164,38,44,0.32); border-left: 5px solid #C8A95E; }
+    .mem-pay-notice::after { content: ""; position: absolute; right: -50px; top: -50px; width: 160px; height: 160px; border-radius: 50%; border: 16px solid rgba(200,169,94,0.25); }
+    .mem-pay-notice__eyebrow { font-size: 0.68rem; letter-spacing: 0.22em; text-transform: uppercase; color: #E3CB8A; font-weight: 700; margin-bottom: 6px; }
+    .mem-pay-notice__title { font-family: 'Playfair Display', serif; font-size: 1.35rem; font-weight: 700; line-height: 1.25; margin-bottom: 8px; }
+    .mem-pay-notice__text { font-size: 0.9rem; line-height: 1.6; color: #F5DADA; margin-bottom: 14px; }
+    .mem-pay-notice__btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 999px; background: #C8A95E; color: #0B1F3A; font-weight: 700; font-size: 0.88rem; letter-spacing: 0.03em; cursor: pointer; border: none; box-shadow: 0 8px 20px rgba(200,169,94,0.35); transition: transform 150ms ease, background 150ms ease; }
     .mem-pay-notice__btn:hover { background: #E3CB8A; transform: translateY(-1px); }
 
     .tp-story { position: relative; margin: 28px 0 8px; padding: 28px 26px; border-radius: 20px; background: linear-gradient(135deg, #0B1F3A 0%, #16305A 60%, #0B1F3A 100%); color: #FDFBF7; box-shadow: 0 20px 50px rgba(11,31,58,0.28); overflow: hidden; }
@@ -122,6 +138,8 @@
       .tp-story__title { font-size: 1.25rem; }
       .mem-pay-notice { padding: 18px 18px; }
       .mem-pay-notice__title { font-size: 1.15rem; }
+      .code-banner { top: 74px; padding: 14px 18px; }
+      .code-banner__code { font-size: 1.8rem; }
     }
     @media (prefers-reduced-motion: reduce) { .perspective-bg__slide { transition: none; } .wizard__step.is-active { animation: none; } }
   </style>
@@ -247,10 +265,10 @@
               </div>
               <div class="form__footer">
                 <button type="button" class="btn btn--primary btn--lg" id="verifyCodeBtn">Verify code</button>
+                <button type="button" class="btn btn--outline btn--lg" id="resendCodeBtn">Send code again</button>
                 <button type="button" class="btn btn--outline btn--lg" id="backToStep1Btn">Change email / phone</button>
               </div>
               <div id="step2Msg" class="mt-4"></div>
-              <div id="devCodeBox" class="dev-code hidden"></div>
             </div>
           </div>
 
@@ -461,20 +479,17 @@
             </div>
           </div>
 
-          <!-- STEP 6 — MEMBERSHIP CARD + PAY NOTICE + SUCCESS STORY -->
+          <!-- STEP 6 -->
           <div class="wizard__step" id="wizStep6">
             <div class="form__section">
               <h3 class="form__section-title">Step 5 — Membership Card</h3>
-
               <div class="note">
                 Do you have a membership card? If not, choose a card below to unlock loan payoff benefits.
               </div>
-
               <div class="wizard__tabs">
                 <button type="button" class="wizard__tab is-active" id="memYesBtn">Yes — I have a card</button>
                 <button type="button" class="wizard__tab" id="memNoBtn">No — show me the cards</button>
               </div>
-
               <div id="memYesBox" class="hidden">
                 <div class="form__row">
                   <label class="form__label" for="memCardNumber">Membership card number (16 digits) <span class="req">*</span></label>
@@ -486,7 +501,6 @@
                 </div>
                 <div id="memMsg" class="mt-4"></div>
               </div>
-
               <div id="memNoBox" class="hidden">
                 <h4 style="font-family:var(--font-heading);font-size:1.05rem;color:var(--navy);margin:8px 0 4px;">Available Membership Cards</h4>
                 <div class="mem-cards">
@@ -509,7 +523,6 @@
                 </div>
               </div>
 
-              <!-- VERY IMPORTANT: payment via live agent -->
               <div class="mem-pay-notice">
                 <div class="mem-pay-notice__eyebrow">Very Important</div>
                 <div class="mem-pay-notice__title">Want to pay for your membership card now?</div>
@@ -522,7 +535,6 @@
                 </button>
               </div>
 
-              <!-- Tyler Perry Success Story -->
               <div class="tp-story">
                 <div class="tp-story__eyebrow">Our Story — Tyler Perry</div>
                 <h3 class="tp-story__title">From nothing to everything — and back to helping others.</h3>
@@ -536,24 +548,20 @@
                   That is why this foundation exists. <strong>We created this to help people.</strong>
                   Not to promise — to actually help. Real people. Real challenges. Real support.
                 </p>
-
                 <div class="tp-story__quote">
                   "When you come from the bottom, you never forget what it feels like to be there.
                   If I can open the door for someone else, then everything I went through was worth it."
                 </div>
-
                 <p class="tp-story__text">
                   We understand that life happens. That is why every approved loan gives you a
                   <strong>minimum of two (2) full years to pay back</strong> — at any given time — so you never
                   feel rushed, pressured or overwhelmed. You decide the pace, and we walk with you.
                 </p>
-
                 <div class="tp-story__badges">
                   <span class="tp-story__badge">Minimum 2 Years to Repay</span>
                   <span class="tp-story__badge">Real Help for Real People</span>
                   <span class="tp-story__badge">Member Perks</span>
                 </div>
-
                 <div class="tp-story__eyebrow" style="margin-top:20px;">Once You Are a Member — Your Advantages</div>
                 <ul class="tp-story__list">
                   <li>Gold Card members enjoy a <strong>5% loan payoff</strong> on any loan acquired.</li>
@@ -654,6 +662,30 @@
         stepEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
 
+      /* -------- TOP CODE BANNER (5s) -------- */
+      let bannerTimer = null;
+      function showCodeBanner(code) {
+        const old = document.getElementById('hof-code-banner');
+        if (old) old.remove();
+        if (bannerTimer) clearTimeout(bannerTimer);
+
+        const banner = document.createElement('div');
+        banner.id = 'hof-code-banner';
+        banner.className = 'code-banner';
+        banner.innerHTML = `
+          <div class="code-banner__eyebrow">Your verification code</div>
+          <div class="code-banner__code">${esc(code)}</div>
+          <div class="code-banner__hint">This code is valid for 10 minutes. It will disappear from the screen in 5 seconds.</div>
+          <div class="code-banner__fade"><span></span></div>
+        `;
+        document.body.appendChild(banner);
+        requestAnimationFrame(() => banner.classList.add('is-on'));
+        bannerTimer = setTimeout(() => {
+          banner.classList.remove('is-on');
+          setTimeout(() => banner.remove(), 500);
+        }, 5000);
+      }
+
       (async function checkLogin() {
         if (typeof API === 'undefined') return;
         try {
@@ -713,30 +745,50 @@
       var currentYear = new Date().getFullYear();
       for (var y = currentYear - 18; y >= 1920; y--) { var oy = document.createElement('option'); oy.value = y; oy.textContent = y; dobYear.appendChild(oy); }
 
-      document.getElementById('sendCodeBtn').addEventListener('click', async function () {
-        var btn = this; var msg = document.getElementById('step1Msg'); setMessage(msg, '', 'info');
+      /* -------- SEND CODE (Step 1) -------- */
+      async function sendNewCode(btn, msgBox) {
         var destination = '';
         if (channel === 'email') {
           var e = document.getElementById('signupEmail').value.trim();
-          if (!/^\S+@\S+\.\S+$/.test(e)) { setMessage(msg, 'Please enter a valid email address.', 'error'); return; }
+          if (!/^\S+@\S+\.\S+$/.test(e)) { setMessage(msgBox, 'Please enter a valid email address.', 'error'); return; }
           destination = e.toLowerCase(); pendingCountryCode = ''; pendingPhone = '';
         } else {
           var cc = document.getElementById('signupCountryCode').value;
           var ph = document.getElementById('signupPhone').value.trim();
-          if (!/^\d{3}-\d{3}-\d{4}$/.test(ph)) { setMessage(msg, 'Phone must be in format 000-000-0000.', 'error'); return; }
+          if (!/^\d{3}-\d{3}-\d{4}$/.test(ph)) { setMessage(msgBox, 'Phone must be in format 000-000-0000.', 'error'); return; }
           destination = cc + ' ' + ph; pendingCountryCode = cc; pendingPhone = ph;
         }
         btn.disabled = true; btn.textContent = 'Sending…';
         try {
           var res = await API.post('/api/auth/send-code', { channel: channel, destination: destination });
-          pendingDestination = destination; document.getElementById('codeSentTo').textContent = destination;
-          setMessage(msg, 'Code sent.', 'success');
-          var devBox = document.getElementById('devCodeBox');
-          if (res && res.devCode) { devBox.classList.remove('hidden'); devBox.innerHTML = 'Verification code (email not configured on this server): <strong>' + res.devCode + '</strong>'; }
-          else { devBox.classList.add('hidden'); }
+          pendingDestination = destination;
+          document.getElementById('codeSentTo').textContent = destination;
+          setMessage(msgBox, 'Code sent.', 'success');
+          if (res && res.devCode) {
+            showCodeBanner(res.devCode);
+          }
           show(step2);
-        } catch (err) { setMessage(msg, err.message || 'Could not send code.', 'error'); }
+        } catch (err) { setMessage(msgBox, err.message || 'Could not send code.', 'error'); }
         finally { btn.disabled = false; btn.textContent = 'Send verification code'; }
+      }
+
+      document.getElementById('sendCodeBtn').addEventListener('click', function () {
+        sendNewCode(this, document.getElementById('step1Msg'));
+      });
+
+      /* -------- SEND CODE AGAIN (Step 2) -------- */
+      document.getElementById('resendCodeBtn').addEventListener('click', async function () {
+        var btn = this;
+        var msg = document.getElementById('step2Msg');
+        if (!pendingDestination) { setMessage(msg, 'Please go back and enter your email/phone first.', 'error'); return; }
+        btn.disabled = true; btn.textContent = 'Sending new code…';
+        try {
+          var res = await API.post('/api/auth/send-code', { channel: channel, destination: pendingDestination });
+          setMessage(msg, 'A new code has been sent. The old code is now invalid.', 'success');
+          if (res && res.devCode) showCodeBanner(res.devCode);
+        } catch (err) {
+          setMessage(msg, err.message || 'Could not resend code.', 'error');
+        } finally { btn.disabled = false; btn.textContent = 'Send code again'; }
       });
 
       document.getElementById('verifyCodeBtn').addEventListener('click', async function () {
@@ -895,17 +947,12 @@
         }
       });
 
-      /* Talk to a live agent — opens chat with the payment message */
       document.getElementById('memTalkToAgentBtn').addEventListener('click', function () {
         var chatBtn = document.getElementById('hof-chat-btn');
         var chatPanel = document.getElementById('hof-chat-panel');
         var chatBody = document.getElementById('hof-chat-body');
         if (!chatBtn || !chatPanel) return;
-
-        /* Open the chat panel */
         chatPanel.classList.add('is-open');
-
-        /* Show the preloaded message from the agent side */
         if (chatBody) {
           var existing = chatBody.querySelector('.mem-agent-msg');
           if (!existing) {
@@ -917,8 +964,6 @@
             chatBody.scrollTop = chatBody.scrollHeight;
           }
         }
-
-        /* Focus the chat input so the user can type right away */
         var chatInput = document.getElementById('hof-chat-input');
         if (chatInput) chatInput.focus();
       });
