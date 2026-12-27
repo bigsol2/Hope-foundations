@@ -1,25 +1,15 @@
 /* ============================================================
    main.js — 1s loader + floating live chat (compact)
-             + triple-tap "FOUNDATION" → admin + long-press H
+             + 5-tap "FOUNDATION" → admin + long-press H logo
              + navbar, reveal, announcements, contact info
    ============================================================ */
 
-/* ---- 1. LOADING SCREEN (1 second) ---- */
 (function loadingScreen() {
   if (window.__hofLoadingStarted) return;
   window.__hofLoadingStarted = true;
-
   const css = document.createElement('style');
   css.textContent = `
-    #hof-loader {
-      position: fixed; inset: 0; z-index: 99998;
-      background: linear-gradient(135deg, #071426 0%, #0B1F3A 55%, #16305A 100%);
-      display: flex; flex-direction: column;
-      align-items: center; justify-content: center;
-      gap: 18px;
-      transition: opacity 500ms ease, visibility 500ms ease;
-      opacity: 1; visibility: visible;
-    }
+    #hof-loader { position: fixed; inset: 0; z-index: 99998; background: linear-gradient(135deg, #071426 0%, #0B1F3A 55%, #16305A 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; transition: opacity 500ms ease, visibility 500ms ease; opacity: 1; visibility: visible; }
     #hof-loader.is-done { opacity: 0; visibility: hidden; pointer-events: none; }
     #hof-loader .hof-loader__mark { width: 76px; height: 76px; animation: hofLoaderPulse 1.2s ease-in-out infinite; }
     #hof-loader .hof-loader__name { font-family: 'Playfair Display', Georgia, serif; color: #FDFBF7; font-size: 1.1rem; font-weight: 700; letter-spacing: 0.04em; text-align: center; }
@@ -43,30 +33,19 @@
     <div class="hof-loader__sub">Loading</div>
     <div class="hof-loader__bar"><span></span></div>
   `;
-
-  const attach = () => {
-    document.body.appendChild(wrap);
-    setTimeout(() => {
-      wrap.classList.add('is-done');
-      setTimeout(() => wrap.remove(), 600);
-    }, 1000);
-  };
+  const attach = () => { document.body.appendChild(wrap); setTimeout(() => { wrap.classList.add('is-done'); setTimeout(() => wrap.remove(), 600); }, 1000); };
   if (document.body) attach();
   else document.addEventListener('DOMContentLoaded', attach);
 })();
 
-/* ---- 2. MULTIPLE WAYS TO OPEN ADMIN ---- */
+/* ---- 5-TAP FOUNDATION / LONG-PRESS H → ADMIN ---- */
 (function adminShortcuts() {
   const ADMIN_PATH = './admin.html';
+  function goAdmin(e) { if (e) { e.preventDefault(); e.stopPropagation(); } window.location.href = ADMIN_PATH; }
 
-  function goAdmin(e) {
-    if (e) { e.preventDefault(); e.stopPropagation(); }
-    window.location.href = ADMIN_PATH;
-  }
-
-  function wireFoundationTripleTap() {
+  function wireFoundationTaps() {
     let taps = [];
-    const THRESHOLD = 1200;
+    const THRESHOLD = 1500; /* 1.5s between taps to allow 5 quick taps */
     let sub = document.querySelector('.navbar__brand-sub');
     if (!sub) {
       const brand = document.querySelector('.navbar__brand');
@@ -87,7 +66,7 @@
       const now = Date.now();
       taps.push(now);
       taps = taps.filter(t => now - t <= THRESHOLD);
-      if (taps.length >= 3) { taps = []; goAdmin(); }
+      if (taps.length >= 5) { taps = []; goAdmin(); }
     }, true);
   }
 
@@ -111,56 +90,23 @@
     if (combo) goAdmin(e);
   });
 
-  function wireLogoHotspot() {
-    const logo = document.querySelector('.navbar__brand svg, .navbar__brand img');
-    if (!logo || logo.__hofHot) return;
-    logo.__hofHot = true;
-    let taps = [];
-    const THRESHOLD = 1200;
-    logo.addEventListener('click', (e) => {
-      const now = Date.now();
-      taps.push(now);
-      taps = taps.filter(t => now - t <= THRESHOLD);
-      if (taps.length >= 3) { taps = []; goAdmin(e); }
-    }, true);
-  }
-
-  const attach = () => { wireFoundationTripleTap(); wireBrandLongPress(); wireLogoHotspot(); };
+  const attach = () => { wireFoundationTaps(); wireBrandLongPress(); };
   if (document.body) attach();
   else document.addEventListener('DOMContentLoaded', attach);
   setTimeout(attach, 600);
 })();
 
-/* ---- 3. FLOATING LIVE CHAT (compact, exact 3-message flow) ---- */
+/* ---- FLOATING LIVE CHAT (unchanged) ---- */
 (function buildLiveChat() {
   if (window.__hofChatBuilt) return;
   window.__hofChatBuilt = true;
-
   const STORAGE_KEY = 'hof_chat_thread';
   const css = document.createElement('style');
   css.textContent = `
-    #hof-chat-btn {
-      position: fixed; right: 16px; bottom: 16px; z-index: 2147483000;
-      width: 52px; height: 52px; border-radius: 50%;
-      background: linear-gradient(135deg, #0B1F3A 0%, #16305A 100%);
-      color: #C8A95E; border: 2px solid #C8A95E;
-      box-shadow: 0 8px 22px rgba(11,31,58,0.45);
-      cursor: pointer; display: flex; align-items: center; justify-content: center;
-      font-size: 22px; transition: transform 200ms ease, box-shadow 200ms ease;
-      font-family: 'Inter', -apple-system, sans-serif;
-    }
+    #hof-chat-btn { position: fixed; right: 16px; bottom: 16px; z-index: 2147483000; width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(135deg, #0B1F3A 0%, #16305A 100%); color: #C8A95E; border: 2px solid #C8A95E; box-shadow: 0 8px 22px rgba(11,31,58,0.45); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 22px; transition: transform 200ms ease, box-shadow 200ms ease; font-family: 'Inter', -apple-system, sans-serif; }
     #hof-chat-btn:hover { transform: scale(1.06); box-shadow: 0 12px 30px rgba(11,31,58,0.55); }
     #hof-chat-btn .hof-chat-dot { position: absolute; top: 6px; right: 6px; width: 10px; height: 10px; background: #0E7C5A; border-radius: 50%; border: 2px solid #FDFBF7; }
-    #hof-chat-panel {
-      position: fixed; right: 16px; bottom: 80px; z-index: 2147483000;
-      width: 300px; max-width: calc(100vw - 24px);
-      height: 380px; max-height: 58vh;
-      background: #FDFBF7; border: 1px solid #DCE1E8;
-      border-radius: 16px; overflow: hidden;
-      box-shadow: 0 18px 46px rgba(11,31,58,0.35);
-      display: none; flex-direction: column;
-      font-family: 'Inter', -apple-system, sans-serif;
-    }
+    #hof-chat-panel { position: fixed; right: 16px; bottom: 80px; z-index: 2147483000; width: 300px; max-width: calc(100vw - 24px); height: 380px; max-height: 58vh; background: #FDFBF7; border: 1px solid #DCE1E8; border-radius: 16px; overflow: hidden; box-shadow: 0 18px 46px rgba(11,31,58,0.35); display: none; flex-direction: column; font-family: 'Inter', -apple-system, sans-serif; }
     #hof-chat-panel.is-open { display: flex; animation: hofFadeIn 200ms ease both; }
     @keyframes hofFadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
     .hof-chat-head { background: linear-gradient(135deg, #0B1F3A 0%, #16305A 100%); color: #FDFBF7; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #C8A95E; }
@@ -199,10 +145,7 @@
   panel.id = 'hof-chat-panel';
   panel.innerHTML = `
     <div class="hof-chat-head">
-      <div>
-        <div class="hof-chat-head__title">Live Chat</div>
-        <div class="hof-chat-head__sub">Tyler Perry Hope &amp; Foundation</div>
-      </div>
+      <div><div class="hof-chat-head__title">Live Chat</div><div class="hof-chat-head__sub">Tyler Perry Hope &amp; Foundation</div></div>
       <button class="hof-chat-close" aria-label="Close">×</button>
     </div>
     <div class="hof-chat-body" id="hof-chat-body"></div>
@@ -213,94 +156,55 @@
     </div>
   `;
 
-  const mount = () => {
-    if (document.getElementById('hof-chat-btn')) return;
-    document.body.appendChild(btn);
-    document.body.appendChild(panel);
-    wire();
-  };
+  const mount = () => { if (document.getElementById('hof-chat-btn')) return; document.body.appendChild(btn); document.body.appendChild(panel); wire(); };
   if (document.body) mount();
   else document.addEventListener('DOMContentLoaded', mount);
 
   function wire() {
-    const body     = panel.querySelector('#hof-chat-body');
-    const typing   = panel.querySelector('#hof-chat-typing');
-    const input    = panel.querySelector('#hof-chat-input');
-    const sendBtn  = panel.querySelector('#hof-chat-send');
+    const body = panel.querySelector('#hof-chat-body');
+    const typing = panel.querySelector('#hof-chat-typing');
+    const input = panel.querySelector('#hof-chat-input');
+    const sendBtn = panel.querySelector('#hof-chat-send');
     const closeBtn = panel.querySelector('.hof-chat-close');
-
-    let threadId = null;
-    let pollTimer = null;
-    let lastId = 0;
-
-    let greeted = false;
-    let askedAgent = false;
-    let agentRequested = false;
+    let threadId = null, pollTimer = null, lastId = 0;
+    let greeted = false, askedAgent = false, agentRequested = false;
 
     function scrollBottom() { body.scrollTop = body.scrollHeight; }
     function open() { panel.classList.add('is-open'); scrollBottom(); }
     function close() { panel.classList.remove('is-open'); }
     function toggle() { panel.classList.contains('is-open') ? close() : open(); }
-
     btn.addEventListener('click', toggle);
     closeBtn.addEventListener('click', close);
-
-    function escapeHtml(s) {
-      return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    }
-    function timeNow() {
-      return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    }
+    function escapeHtml(s) { return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+    function timeNow() { return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
 
     function addMsg(msg) {
       if (msg.sender === 'system') {
-        const el = document.createElement('div');
-        el.className = 'hof-msg__system';
-        el.textContent = msg.body;
-        body.appendChild(el);
+        const el = document.createElement('div'); el.className = 'hof-msg__system'; el.textContent = msg.body; body.appendChild(el);
       } else {
         const el = document.createElement('div');
-        const cls = msg.sender === 'user' ? 'hof-msg--user'
-                  : msg.sender === 'agent' ? 'hof-msg--agent'
-                  : 'hof-msg--bot';
+        const cls = msg.sender === 'user' ? 'hof-msg--user' : msg.sender === 'agent' ? 'hof-msg--agent' : 'hof-msg--bot';
         el.className = 'hof-msg ' + cls;
-        const name = msg.sender === 'user' ? 'You'
-                   : msg.sender === 'agent' ? (msg.sender_name || 'Adam')
-                   : (msg.sender_name || 'Tom');
+        const name = msg.sender === 'user' ? 'You' : msg.sender === 'agent' ? (msg.sender_name || 'Adam') : (msg.sender_name || 'Tom');
         const t = msg.time || timeNow();
         el.innerHTML = `<span class="hof-msg__name">${escapeHtml(name)}</span>${escapeHtml(msg.body)}<span class="hof-msg__time">${escapeHtml(t)}</span>`;
         body.appendChild(el);
       }
       scrollBottom();
     }
-
-    function showTyping(on, who) {
-      typing.textContent = (who || 'Tom') + ' is typing…';
-      typing.classList.toggle('is-on', !!on);
-    }
+    function showTyping(on, who) { typing.textContent = (who || 'Tom') + ' is typing…'; typing.classList.toggle('is-on', !!on); }
 
     const MSG_HELLO = "Hi, I'm Tom, how can I help you?";
-    const MSG_ASK   = "Would you like to talk to a live agent?";
-    const MSG_SOON  = "An agent will be with you shortly.";
+    const MSG_ASK = "Would you like to talk to a live agent?";
+    const MSG_SOON = "An agent will be with you shortly.";
 
-    function looksLikeYes(text) {
-      return /\b(yes|yeah|yep|sure|ok|okay|please|agent|live\s*agent|human|talk|speak|connect|representative|someone)\b/i.test(text || '');
-    }
+    function looksLikeYes(text) { return /\b(yes|yeah|yep|sure|ok|okay|please|agent|live\s*agent|human|talk|speak|connect|representative|someone)\b/i.test(text || ''); }
 
     function nextBotReply(userText) {
       if (agentRequested) return null;
-      if (!greeted) {
-        greeted = true;
-        return { who: 'Tom', body: MSG_HELLO };
-      }
-      if (askedAgent && looksLikeYes(userText)) {
-        agentRequested = true;
-        return { who: 'Tom', body: MSG_SOON };
-      }
-      if (!askedAgent) {
-        askedAgent = true;
-        return { who: 'Tom', body: MSG_ASK };
-      }
+      if (!greeted) { greeted = true; return { who: 'Tom', body: MSG_HELLO }; }
+      if (askedAgent && looksLikeYes(userText)) { agentRequested = true; return { who: 'Tom', body: MSG_SOON }; }
+      if (!askedAgent) { askedAgent = true; return { who: 'Tom', body: MSG_ASK }; }
       agentRequested = true;
       return { who: 'Tom', body: MSG_SOON };
     }
@@ -313,34 +217,15 @@
         if (msgs.length < lastId) { body.innerHTML = ''; lastId = 0; }
         msgs.forEach(m => {
           if (m.id > lastId) {
-            if (m.sender === 'agent' && m.body === 'Live agent added') {
-              addMsg({ sender: 'system', body: 'Live agent joined — Adam' });
-              agentRequested = true;
-            } else if (m.sender === 'agent') {
-              addMsg({
-                sender: 'agent',
-                sender_name: 'Adam',
-                body: m.body,
-                time: m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : timeNow()
-              });
-            } else {
-              addMsg({
-                sender: m.sender,
-                sender_name: m.sender_name || (m.sender === 'user' ? 'You' : 'Tom'),
-                body: m.body,
-                time: m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : timeNow()
-              });
-            }
+            if (m.sender === 'agent' && m.body === 'Live agent added') { addMsg({ sender: 'system', body: 'Live agent joined — Adam' }); agentRequested = true; }
+            else if (m.sender === 'agent') { addMsg({ sender: 'agent', sender_name: 'Adam', body: m.body, time: m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : timeNow() }); }
+            else { addMsg({ sender: m.sender, sender_name: m.sender_name || (m.sender === 'user' ? 'You' : 'Tom'), body: m.body, time: m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : timeNow() }); }
             lastId = m.id;
           }
         });
       } catch (_) {}
     }
-
-    function startPolling() {
-      if (pollTimer) return;
-      pollTimer = setInterval(loadThread, 2500);
-    }
+    function startPolling() { if (pollTimer) return; pollTimer = setInterval(loadThread, 2500); }
 
     async function sendMessage() {
       const text = input.value.trim();
@@ -352,10 +237,7 @@
         const r = nextBotReply(text);
         if (!r) return;
         showTyping(true, r.who);
-        setTimeout(() => {
-          showTyping(false);
-          addMsg({ sender: 'adam', sender_name: r.who, body: r.body, time: timeNow() });
-        }, 700);
+        setTimeout(() => { showTyping(false); addMsg({ sender: 'adam', sender_name: r.who, body: r.body, time: timeNow() }); }, 700);
         return;
       }
 
@@ -369,7 +251,6 @@
         }
         await API.post(`/api/chat/thread/${threadId}/message`, { body: text });
         await loadThread();
-
         try {
           const t = await API.get(`/api/chat/thread/${threadId}`);
           const messages = t.messages || [];
@@ -377,27 +258,13 @@
           const lastSender = last ? last.sender : null;
           if (lastSender !== 'adam' && lastSender !== 'agent') {
             const r = nextBotReply(text);
-            if (r) {
-              showTyping(true, r.who);
-              setTimeout(() => {
-                showTyping(false);
-                addMsg({ sender: 'adam', sender_name: r.who, body: r.body, time: timeNow() });
-              }, 700);
-            }
+            if (r) { showTyping(true, r.who); setTimeout(() => { showTyping(false); addMsg({ sender: 'adam', sender_name: r.who, body: r.body, time: timeNow() }); }, 700); }
           }
         } catch (_) {}
       } catch (err) {
         const r = nextBotReply(text);
-        if (r) {
-          showTyping(true, r.who);
-          setTimeout(() => {
-            showTyping(false);
-            addMsg({ sender: 'adam', sender_name: r.who, body: r.body, time: timeNow() });
-          }, 700);
-        }
-      } finally {
-        sendBtn.disabled = false;
-      }
+        if (r) { showTyping(true, r.who); setTimeout(() => { showTyping(false); addMsg({ sender: 'adam', sender_name: r.who, body: r.body, time: timeNow() }); }, 700); }
+      } finally { sendBtn.disabled = false; }
     }
 
     sendBtn.addEventListener('click', sendMessage);
@@ -408,38 +275,27 @@
       try { stored = localStorage.getItem(STORAGE_KEY); } catch (_) {}
       if (!stored || typeof API === 'undefined') return;
       threadId = stored;
-      try {
-        await loadThread();
-        startPolling();
-      } catch (_) {
-        threadId = null;
-        try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
-      }
+      try { await loadThread(); startPolling(); }
+      catch (_) { threadId = null; try { localStorage.removeItem(STORAGE_KEY); } catch (_) {} }
     })();
 
     btn.addEventListener('click', () => { if (threadId) startPolling(); });
-
     btn.addEventListener('click', () => {
       if (greeted) return;
       greeted = true;
-      if (body.children.length === 0) {
-        addMsg({ sender: 'adam', sender_name: 'Tom', body: MSG_HELLO, time: timeNow() });
-      }
+      if (body.children.length === 0) addMsg({ sender: 'adam', sender_name: 'Tom', body: MSG_HELLO, time: timeNow() });
     });
   }
 })();
 
-/* ---- 4. PAGE INIT ---- */
+/* ---- PAGE INIT ---- */
 document.addEventListener('DOMContentLoaded', async () => {
   const toggle = document.getElementById('navToggle');
-  const links  = document.getElementById('navLinks');
+  const links = document.getElementById('navLinks');
   if (toggle && links) {
     toggle.addEventListener('click', () => { links.classList.toggle('is-open'); });
-    links.querySelectorAll('a').forEach(a => {
-      a.addEventListener('click', () => links.classList.remove('is-open'));
-    });
+    links.querySelectorAll('a').forEach(a => { a.addEventListener('click', () => links.classList.remove('is-open')); });
   }
-
   const yearEl = document.getElementById('year');
   if (yearEl) yearEl.textContent = new Date().getFullYear();
 
@@ -447,17 +303,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (revealEls.length) {
     if ('IntersectionObserver' in window) {
       const io = new IntersectionObserver(entries => {
-        entries.forEach(e => {
-          if (e.isIntersecting) {
-            e.target.classList.add('is-visible');
-            io.unobserve(e.target);
-          }
-        });
+        entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('is-visible'); io.unobserve(e.target); } });
       }, { threshold: 0.12 });
       revealEls.forEach(el => io.observe(el));
-    } else {
-      revealEls.forEach(el => el.classList.add('is-visible'));
-    }
+    } else { revealEls.forEach(el => el.classList.add('is-visible')); }
   }
 
   if (typeof API !== 'undefined') {
@@ -484,10 +333,7 @@ async function loadContactInfo() {
   try {
     const data = await API.get('/api/public/contact');
     const info = data.contact || {};
-    const set = (id, value) => {
-      const el = document.getElementById(id);
-      if (el && value) el.textContent = value;
-    };
+    const set = (id, value) => { const el = document.getElementById(id); if (el && value) el.textContent = value; };
     set('contactEmail', info.email);
     set('contactPhone', info.phone);
     set('contactAddress', info.address);
@@ -507,10 +353,7 @@ async function refreshNavAuthState() {
     const me = await API.get('/api/auth/me');
     if (!me || !me.user) return;
     const isAdmin = me.user.role === 'admin' || me.user.role === 'superadmin';
-    const replace = (id, html) => {
-      const el = document.getElementById(id);
-      if (el) el.outerHTML = html;
-    };
+    const replace = (id, html) => { const el = document.getElementById(id); if (el) el.outerHTML = html; };
     const dashHref = isAdmin ? './admin.html' : './dashboard.html';
     const dashLabel = isAdmin ? 'Admin' : 'Dashboard';
     replace('navLogin', `<a href="${dashHref}" class="btn btn--outline-light btn--sm" id="navLogin">${dashLabel}</a>`);
