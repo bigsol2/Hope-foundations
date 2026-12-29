@@ -16,6 +16,7 @@
   <style>
     body { background: #F7F9FC; }
 
+    /* PASSCODE GATE */
     #passGate {
       position: fixed; inset: 0; z-index: 99999;
       background: linear-gradient(135deg, #071426 0%, #0B1F3A 55%, #16305A 100%);
@@ -40,6 +41,7 @@
     .pass-btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .pass-msg { margin-top: 12px; font-size: 0.82rem; font-weight: 600; min-height: 1.2em; }
 
+    /* HERO */
     .admin-hero { background: linear-gradient(135deg, #0B1F3A 0%, #16305A 55%, #0B1F3A 100%); color: #FDFBF7; padding: 28px 32px; border-radius: 20px; margin-bottom: 24px; position: relative; overflow: hidden; box-shadow: 0 18px 44px rgba(11,31,58,0.25); }
     .admin-hero::after { content: ""; position: absolute; right: -60px; top: -60px; width: 240px; height: 240px; border-radius: 50%; border: 22px solid rgba(200,169,94,0.25); }
     .admin-hero::before { content: ""; position: absolute; left: -80px; bottom: -80px; width: 200px; height: 200px; border-radius: 50%; background: radial-gradient(circle, rgba(200,169,94,0.18), transparent 70%); }
@@ -49,11 +51,13 @@
     .admin-hero__meta { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; }
     .admin-hero__chip { background: rgba(200,169,94,0.18); color: #E3CB8A; padding: 5px 12px; border-radius: 999px; font-weight: 600; border: 1px solid rgba(200,169,94,0.35); }
 
+    /* SIDEBAR */
     .dash__sidebar { background: linear-gradient(180deg, #071426 0%, #0B1F3A 100%); border-right: 1px solid rgba(200,169,94,0.15); }
     .dash__nav a { position: relative; padding-left: 26px; transition: all 180ms ease; }
     .dash__nav a::before { content: ""; position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 6px; height: 6px; border-radius: 50%; background: rgba(200,169,94,0.35); transition: all 180ms ease; }
     .dash__nav a.is-active::before { background: #C8A95E; box-shadow: 0 0 0 4px rgba(200,169,94,0.20); }
 
+    /* STATS */
     .admin-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 24px; }
     .admin-stat { background: #fff; border-radius: 16px; padding: 20px; border: 1px solid #DCE1E8; box-shadow: 0 4px 14px rgba(11,31,58,0.06); position: relative; overflow: hidden; }
     .admin-stat::after { content: ""; position: absolute; right: -20px; top: -20px; width: 90px; height: 90px; border-radius: 50%; background: radial-gradient(circle, rgba(200,169,94,0.18), transparent 70%); }
@@ -61,6 +65,7 @@
     .admin-stat__value { font-family: 'Playfair Display', serif; font-size: 2rem; color: #0B1F3A; line-height: 1; }
     .admin-stat__note { font-size: 0.72rem; color: #8A97A8; margin-top: 6px; }
 
+    /* USERS */
     .user-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
     .user-card { background: #fff; border: 1px solid #DCE1E8; border-radius: 16px; padding: 18px; box-shadow: 0 4px 14px rgba(11,31,58,0.06); border-left: 4px solid #C8A95E; position: relative; }
     .user-card__name { font-family: 'Playfair Display', serif; font-size: 1.05rem; color: #0B1F3A; margin-bottom: 4px; }
@@ -69,6 +74,7 @@
     .user-card__row strong { color: #5C6B80; font-weight: 600; min-width: 74px; }
     .user-card__badge { position: absolute; top: 14px; right: 14px; font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; padding: 4px 10px; background: rgba(200,169,94,0.14); color: #A88944; border-radius: 999px; font-weight: 700; }
 
+    /* CHAT */
     .chat-admin { display: grid; grid-template-columns: 320px 1fr; gap: 16px; }
     @media (max-width: 900px) { .chat-admin { grid-template-columns: 1fr; } }
     .chat-threads { background: #fff; border: 1px solid #DCE1E8; border-radius: 16px; overflow: hidden; max-height: 620px; overflow-y: auto; }
@@ -89,12 +95,14 @@
     .chat-panel__typing { font-size: 0.75rem; color: #5C6B80; padding: 0 16px 6px; font-style: italic; display: none; }
     .chat-panel__typing.is-on { display: block; }
 
+    /* ALERTS */
     .alert-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid #EEF1F5; font-size: 0.85rem; }
     .alert-row:last-child { border-bottom: none; }
     .alert-row__time { font-size: 0.72rem; color: #8A97A8; }
     .alert-row__action { font-weight: 600; color: #0B1F3A; }
     .alert-row__actor { color: #5C6B80; }
 
+    /* CHAT BUBBLES */
     .hof-msg { max-width: 82%; padding: 10px 13px; border-radius: 14px; font-size: 0.86rem; line-height: 1.5; word-wrap: break-word; }
     .hof-msg--bot   { background: #fff; color: #1A2433; border: 1px solid #DCE1E8; align-self: flex-start; border-bottom-left-radius: 4px; }
     .hof-msg--user  { background: #0B1F3A; color: #FDFBF7; align-self: flex-end; border-bottom-right-radius: 4px; }
@@ -102,6 +110,7 @@
     .hof-msg__name { display: block; font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.65; margin-bottom: 2px; }
     .hof-msg__system { align-self: center; background: rgba(14,124,90,0.10); color: #0E7C5A; font-size: 0.72rem; padding: 4px 10px; border-radius: 999px; font-weight: 600; }
 
+    /* LIVE */
     .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #0E7C5A; margin-right: 6px; animation: livePulse 1.6s infinite; }
     @keyframes livePulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(0.85); } }
     .live-label { font-size: 0.72rem; color: #0E7C5A; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
@@ -109,20 +118,10 @@
     @media (max-width: 900px) {
       .admin-stats { grid-template-columns: repeat(2, 1fr); }
       .dash { grid-template-columns: 1fr !important; }
-      .dash__sidebar {
-        padding: 12px 10px !important; display: block !important;
-        overflow-x: auto !important; overflow-y: hidden;
-        -webkit-overflow-scrolling: touch; border-right: none !important;
-        border-bottom: 1px solid rgba(200,169,94,0.25);
-      }
+      .dash__sidebar { padding: 12px 10px !important; display: block !important; overflow-x: auto !important; overflow-y: hidden; -webkit-overflow-scrolling: touch; border-right: none !important; border-bottom: 1px solid rgba(200,169,94,0.25); }
       .dash__sidebar-title { display: none !important; }
       .dash__nav { display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; gap: 8px !important; padding: 0 4px !important; }
-      .dash__nav a {
-        flex: 0 0 auto; white-space: nowrap;
-        padding: 10px 16px !important; border-left: none !important;
-        border-radius: 999px; background: rgba(255,255,255,0.06);
-        color: #C7D0DD; font-size: 0.82rem; border-bottom: none !important;
-      }
+      .dash__nav a { flex: 0 0 auto; white-space: nowrap; padding: 10px 16px !important; border-left: none !important; border-radius: 999px; background: rgba(255,255,255,0.06); color: #C7D0DD; font-size: 0.82rem; border-bottom: none !important; }
       .dash__nav a::before { display: none !important; }
       .dash__nav a.is-active { background: var(--gold) !important; color: var(--navy-deep) !important; font-weight: 700; }
       .dash__main { padding: 16px !important; }
@@ -139,7 +138,7 @@
 </head>
 <body>
 
-  <!-- PASSCODE GATE — only the passcode, no login / no create account -->
+  <!-- PASSCODE GATE -->
   <div id="passGate">
     <div class="pass-card">
       <svg class="pass-card__logo" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -211,7 +210,7 @@
   </div>
 
   <div class="modal-backdrop" id="modalBackdrop">
-    <div class="modal">
+    <div class="modal" role="dialog" aria-modal="true">
       <div class="modal__header">
         <h3 class="modal__title" id="modalTitle">Application Details</h3>
         <button class="modal__close" id="modalClose" aria-label="Close">×</button>
@@ -221,7 +220,7 @@
     </div>
   </div>
 
-  <!-- PASSCODE GATE RUNS FIRST -->
+  <!-- PASSCODE GATE RUNS FIRST — sets unlock flag BEFORE scripts -->
   <script>
     (function passcodeGate() {
       const EXPECTED = '1999';
@@ -239,6 +238,7 @@
           return;
         }
       } catch (_) {}
+
       window.__hofAdminUnlocked = false;
 
       function unlock() {

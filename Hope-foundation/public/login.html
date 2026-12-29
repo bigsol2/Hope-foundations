@@ -17,7 +17,6 @@
     .reset-panel.is-open { display: block; animation: fadeUp .4s ease both; }
     @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
     .code-input { letter-spacing: 0.5em; font-size: 1.2rem; text-align: center; font-family: 'Courier New', monospace; font-weight: 700; color: var(--navy); }
-    .dev-code { background: var(--grey-bg); border: 1px dashed var(--gold); border-radius: 8px; padding: 10px 14px; font-size: 0.85rem; color: var(--navy); margin-top: 12px; }
   </style>
 </head>
 <body>
@@ -93,7 +92,6 @@
           </div>
           <button type="button" class="btn btn--primary btn--full" id="submitResetBtn">Update password</button>
           <div id="resetSubmitMsg" class="mt-4"></div>
-          <div id="resetDevCodeBox" class="dev-code hidden"></div>
         </div>
       </div>
 
@@ -127,9 +125,9 @@
         try {
           var res = await API.post('/api/auth/forgot-password', { email: email });
           setMessage(msg, res.message || 'If that email is registered, a 6-digit reset code has been sent.', 'success');
-          var devBox = document.getElementById('resetDevCodeBox');
-          if (res.devCode) { devBox.classList.remove('hidden'); devBox.innerHTML = 'Reset code (email not configured on this server): <strong>' + res.devCode + '</strong>'; }
-          else { devBox.classList.add('hidden'); }
+          if (res.devCode) {
+            if (typeof window.showCodeBanner === 'function') window.showCodeBanner(res.devCode);
+          }
           document.getElementById('resetStep2').classList.remove('hidden');
         } catch (err) { setMessage(msg, err.message || 'Could not send reset code.', 'error'); }
         finally { btn.disabled = false; btn.textContent = 'Send reset code'; }

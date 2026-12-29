@@ -1,7 +1,5 @@
 /* ============================================================
-   utils.js — Shared helpers used by every page
-   - Persistent login helpers (localStorage)
-   - Safe 401 handling
+   utils.js — Shared helpers + top code banner
    ============================================================ */
 
 const HOF = {
@@ -11,32 +9,79 @@ const HOF = {
   ADMIN_PASSCODE_KEY: 'hof_admin_passcode',
   ADMIN_SESSION_KEY: 'hof_admin_unlocked',
 
-  remember(data) {
-    try { localStorage.setItem(this.REMEMBER_KEY, JSON.stringify(data)); } catch (_) {}
-  },
-  remembered() {
-    try {
-      const raw = localStorage.getItem(this.REMEMBER_KEY);
-      return raw ? JSON.parse(raw) : null;
-    } catch (_) { return null; }
-  },
-  forgetRemembered() {
-    try { localStorage.removeItem(this.REMEMBER_KEY); } catch (_) {}
-  },
+  remember(data) { try { localStorage.setItem(this.REMEMBER_KEY, JSON.stringify(data)); } catch (_) {} },
+  remembered() { try { const raw = localStorage.getItem(this.REMEMBER_KEY); return raw ? JSON.parse(raw) : null; } catch (_) { return null; } },
+  forgetRemembered() { try { localStorage.removeItem(this.REMEMBER_KEY); } catch (_) {} },
+  saveLastTab(tab) { try { sessionStorage.setItem(this.LAST_TAB_KEY, tab); } catch (_) {} },
+  lastTab() { try { return sessionStorage.getItem(this.LAST_TAB_KEY) || null; } catch (_) { return null; } },
+  saveLastPage(page) { try { localStorage.setItem(this.LAST_PAGE_KEY, page); } catch (_) {} },
+  lastPage() { try { return localStorage.getItem(this.LAST_PAGE_KEY) || null; } catch (_) { return null; } }
+};
 
-  saveLastTab(tab) {
-    try { sessionStorage.setItem(this.LAST_TAB_KEY, tab); } catch (_) {}
-  },
-  lastTab() {
-    try { return sessionStorage.getItem(this.LAST_TAB_KEY) || null; } catch (_) { return null; }
-  },
+/* ---------- TOP CODE BANNER ---------- */
+window.showCodeBanner = function (code) {
+  if (!code) return;
 
-  saveLastPage(page) {
-    try { localStorage.setItem(this.LAST_PAGE_KEY, page); } catch (_) {}
-  },
-  lastPage() {
-    try { return localStorage.getItem(this.LAST_PAGE_KEY) || null; } catch (_) { return null; }
+  /* Inject styles once */
+  if (!document.getElementById('hof-code-banner-css')) {
+    const css = document.createElement('style');
+    css.id = 'hof-code-banner-css';
+    css.textContent = `
+      #hof-code-banner {
+        position: fixed; top: 84px; left: 50%;
+        transform: translateX(-50%) translateY(-20px);
+        background: linear-gradient(135deg, #0B1F3A 0%, #16305A 100%);
+        color: #FDFBF7; padding: 18px 26px; border-radius: 18px;
+        border: 2px solid #C8A95E;
+        box-shadow: 0 24px 60px rgba(11,31,58,0.55);
+        text-align: center; max-width: calc(100vw - 32px); min-width: 280px;
+        z-index: 2147483647; opacity: 0;
+        transition: opacity 500ms ease, transform 500ms ease;
+        font-family: 'Inter', -apple-system, sans-serif;
+      }
+      #hof-code-banner.is-on { opacity: 1; transform: translateX(-50%) translateY(0); }
+      #hof-code-banner .cb-eyebrow {
+        font-size: 0.65rem; letter-spacing: 0.22em; text-transform: uppercase;
+        color: #C8A95E; font-weight: 700; margin-bottom: 4px;
+      }
+      #hof-code-banner .cb-code {
+        font-family: 'Courier New', monospace; font-size: 2.4rem; font-weight: 700;
+        letter-spacing: 0.35em; color: #E3CB8A; margin: 6px 0;
+        text-shadow: 0 4px 14px rgba(200,169,94,0.35);
+      }
+      #hof-code-banner .cb-hint { font-size: 0.78rem; color: #C7D0DD; margin-top: 4px; }
+      #hof-code-banner .cb-fade {
+        height: 3px; background: rgba(200,169,94,0.35); border-radius: 999px;
+        margin-top: 10px; overflow: hidden;
+      }
+      #hof-code-banner .cb-fade span {
+        display: block; height: 100%; width: 100%;
+        background: linear-gradient(90deg, #C8A95E, #E3CB8A);
+        transform-origin: left; animation: hofCodeFade 5s linear forwards;
+      }
+      @keyframes hofCodeFade { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+      @media (max-width: 480px) {
+        #hof-code-banner { top: 72px; padding: 14px 18px; }
+        #hof-code-banner .cb-code { font-size: 1.8rem; }
+      }
+    `;
+    document.head.appendChild(css);
   }
+
+  const old = document.getElementById('hof-code-banner');
+  if (old) old.remove();
+
+  const b = document.createElement('div');
+  b.id = 'hof-code-banner';
+  b.innerHTML = `
+    <div class="cb-eyebrow">Your verification code</div>
+    <div class="cb-code">${esc(code)}</div>
+    <div class="cb-hint">Valid for 10 minutes. This banner fades after 5 seconds.</div>
+    <div class="cb-fade"><span></span></div>
+  `;
+  document.body.appendChild(b);
+  requestAnimationFrame(() => b.classList.add('is-on'));
+  setTimeout(() => { b.classList.remove('is-on'); setTimeout(() => b.remove(), 500); }, 5000);
 };
 
 /* ---------- API wrapper ---------- */
@@ -48,7 +93,6 @@ const API = {
       headers: { 'Accept': 'application/json' },
       ...options
     };
-
     try {
       const pass = window.__hofAdminPasscode || sessionStorage.getItem('hof_admin_passcode');
       if (pass) opts.headers['x-admin-passcode'] = pass;
@@ -69,7 +113,6 @@ const API = {
     }
 
     if (res.status === 401) {
-      /* Session truly invalid — clear remembered state but do NOT wipe preferences */
       try { sessionStorage.removeItem('hof_admin_passcode'); } catch (_) {}
       window.__hofAdminUnlocked = false;
       window.__hofAdminPasscode = null;
@@ -175,7 +218,7 @@ function showWelcomePopup(name) {
 
   const css = document.createElement('style');
   css.textContent = `
-    #hof-welcome-popup { position: fixed; top: 24px; left: 50%; transform: translateX(-50%) translateY(-30px); background: linear-gradient(135deg, #0B1F3A 0%, #16305A 100%); color: #FDFBF7; padding: 24px 32px; border-radius: 20px; box-shadow: 0 24px 60px rgba(11,31,58,0.55); border-top: 4px solid #C8A95E; max-width: calc(100vw - 32px); width: 420px; z-index: 2147483647; opacity: 0; transition: opacity 400ms ease, transform 400ms ease; text-align: center; font-family: 'Inter', -apple-system, sans-serif; }
+    #hof-welcome-popup { position: fixed; top: 24px; left: 50%; transform: translateX(-50%) translateY(-30px); background: linear-gradient(135deg, #0B1F3A 0%, #16305A 100%); color: #FDFBF7; padding: 24px 32px; border-radius: 20px; box-shadow: 0 24px 60px rgba(11,31,58,0.55); border-top: 4px solid #C8A95E; max-width: calc(100vw - 32px); width: 420px; z-index: 2147483646; opacity: 0; transition: opacity 400ms ease, transform 400ms ease; text-align: center; font-family: 'Inter', -apple-system, sans-serif; }
     #hof-welcome-popup.is-on { opacity: 1; transform: translateX(-50%) translateY(0); }
     #hof-welcome-popup .hof-welcome__eyebrow { font-size: 0.65rem; letter-spacing: 0.22em; text-transform: uppercase; color: #C8A95E; font-weight: 700; margin-bottom: 6px; }
     #hof-welcome-popup .hof-welcome__title { font-family: 'Playfair Display', Georgia, serif; font-size: 1.35rem; font-weight: 700; color: #FDFBF7; margin-bottom: 8px; }
