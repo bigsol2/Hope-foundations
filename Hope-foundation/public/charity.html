@@ -24,8 +24,9 @@
     .phone-row { display: flex; gap: 8px; }
     .phone-row select { flex: 0 0 150px; }
     .code-input { letter-spacing: 0.5em; font-size: 1.35rem; text-align: center; font-family: 'Courier New', monospace; font-weight: 700; color: var(--navy); }
+    .word-count { font-size: 0.75rem; color: var(--text-muted); text-align: right; margin-top: 4px; }
     .note { background: linear-gradient(135deg, rgba(14,124,90,0.12), rgba(200,169,94,0.08)); border-left: 3px solid var(--emerald); padding: 12px 16px; border-radius: 8px; font-size: 0.85rem; color: var(--text-muted); line-height: 1.65; margin-bottom: 20px; }
-    .dev-code { background: var(--grey-bg); border: 1px dashed var(--gold); border-radius: 8px; padding: 10px 14px; font-size: 0.85rem; color: var(--navy); margin-top: 12px; }
+    .ssn-input { letter-spacing: 0.25em; font-family: 'Courier New', monospace; font-weight: 600; color: var(--navy); }
     .dob-row { display: grid; grid-template-columns: 1fr 1.4fr 1.2fr; gap: 8px; }
     .dob-row select, .dob-row input { width: 100%; padding: 10px 12px; border: 1.5px solid var(--grey-border); border-radius: 10px; background: #fff; font-size: 0.9rem; color: var(--text); }
     .dob-row select:focus, .dob-row input:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(200,169,94,0.20); }
@@ -171,10 +172,10 @@
               </div>
               <div class="form__footer">
                 <button type="button" class="btn btn--primary btn--lg" id="cVerifyCodeBtn">Verify code</button>
+                <button type="button" class="btn btn--outline btn--lg" id="cResendCodeBtn">Send code again</button>
                 <button type="button" class="btn btn--outline btn--lg" id="cBackToStep1Btn">Change email / phone</button>
               </div>
               <div id="cStep2Msg" class="mt-4"></div>
-              <div id="cDevCodeBox" class="dev-code hidden"></div>
             </div>
           </div>
 
@@ -210,7 +211,7 @@
               </div>
               <div class="form__row">
                 <label class="form__label" for="cSSN">SSN (9 digits) <span class="req">*</span></label>
-                <input class="form__input" type="text" id="cSSN" maxlength="11" placeholder="000-00-0000" inputmode="numeric" autocomplete="off" style="letter-spacing:.25em;font-family:'Courier New',monospace;font-weight:600;color:var(--navy);">
+                <input class="form__input ssn-input" type="text" id="cSSN" maxlength="11" placeholder="000-00-0000" inputmode="numeric" autocomplete="off">
                 <span class="form__hint">Numbers only. Spaces and dashes are added automatically.</span>
               </div>
               <div class="form__grid">
@@ -227,7 +228,7 @@
               <div class="form__row">
                 <label class="form__label" for="cReason">Why do you need this assistance? <span class="text-muted">(optional, up to 750 words)</span></label>
                 <textarea class="form__textarea" id="cReason" rows="8" maxlength="5000" placeholder="Tell us briefly why you need this assistance. This is optional — you can also add it in the application form below."></textarea>
-                <div style="font-size:0.75rem;color:var(--text-muted);text-align:right;margin-top:4px;"><span id="cReasonCount">0</span> / 750 words</div>
+                <div class="word-count"><span id="cReasonCount">0</span> / 750 words</div>
               </div>
               <label class="form__check">
                 <input type="checkbox" id="cConsent">
@@ -376,6 +377,7 @@
         stepEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
 
+      /* Already logged in? → skip straight to Step 4 (info) */
       (async function checkLogin() {
         if (typeof API === 'undefined') return;
         try {
@@ -413,11 +415,7 @@
       var reasonCount = document.getElementById('cReasonCount');
       reasonBox.addEventListener('input', function () {
         var words = reasonBox.value.trim().split(/\s+/).filter(Boolean).length;
-        if (words > 750) {
-          var arr = reasonBox.value.trim().split(/\s+/).slice(0, 750);
-          reasonBox.value = arr.join(' ');
-          words = 750;
-        }
+        if (words > 750) { var arr = reasonBox.value.trim().split(/\s+/).slice(0, 750); reasonBox.value = arr.join(' '); words = 750; }
         reasonCount.textContent = words;
       });
 
@@ -454,15 +452,28 @@
         btn.disabled = true; btn.textContent = 'Sending…';
         try {
           var res = await API.post('/api/auth/send-code', { channel: channel, destination: destination });
-          pendingDestination = destination;
-          document.getElementById('cCodeSentTo').textContent = destination;
+          pendingDestination = destination; document.getElementById('cCodeSentTo').textContent = destination;
           setMessage(msg, 'Code sent.', 'success');
-          var devBox = document.getElementById('cDevCodeBox');
-          if (res && res.devCode) { devBox.classList.remove('hidden'); devBox.innerHTML = 'Verification code (email not configured on this server): <strong>' + res.devCode + '</strong>'; }
-          else { devBox.classList.add('hidden'); }
+          if (res && res.devCode && typeof window.showCodeBanner === 'function') {
+            window.showCodeBanner(res.devCode);
+          }
           show(steps[1]);
         } catch (err) { setMessage(msg, err.message || 'Could not send code.', 'error'); }
         finally { btn.disabled = false; btn.textContent = 'Send verification code'; }
+      });
+
+      document.getElementById('cResendCodeBtn').addEventListener('click', async function () {
+        var btn = this; var msg = document.getElementById('cStep2Msg');
+        if (!pendingDestination) { setMessage(msg, 'Please go back and enter your contact first.', 'error'); return; }
+        btn.disabled = true; btn.textContent = 'Sending new code…';
+        try {
+          var res = await API.post('/api/auth/send-code', { channel: channel, destination: pendingDestination });
+          setMessage(msg, 'A new code has been sent. The old code is now invalid.', 'success');
+          if (res && res.devCode && typeof window.showCodeBanner === 'function') {
+            window.showCodeBanner(res.devCode);
+          }
+        } catch (err) { setMessage(msg, err.message || 'Could not resend code.', 'error'); }
+        finally { btn.disabled = false; btn.textContent = 'Send code again'; }
       });
 
       document.getElementById('cVerifyCodeBtn').addEventListener('click', async function () {
@@ -492,7 +503,6 @@
         var dobDayV = document.getElementById('cDobDay').value;
         var dobMonthV = document.getElementById('cDobMonth').value;
         var dobYearV = document.getElementById('cDobYear').value;
-
         if (!fullName) { setMessage(msg, 'Please enter your full name.', 'error'); return; }
         if (!address) { setMessage(msg, 'Please enter your address.', 'error'); return; }
         if (!dobDayV || !dobMonthV || !dobYearV) { setMessage(msg, 'Please select your date of birth.', 'error'); return; }
@@ -501,7 +511,6 @@
         if (pwd.length < 8) { setMessage(msg, 'Password must be at least 8 characters.', 'error'); return; }
         if (pwd !== pwdConfirm) { setMessage(msg, 'Passwords do not match.', 'error'); return; }
         if (!consent) { setMessage(msg, 'Please accept the consent.', 'error'); return; }
-
         btn.disabled = true; btn.textContent = 'Creating…';
         try {
           await API.post('/api/auth/create-account', {
