@@ -1,5 +1,8 @@
 /* ============================================================
    controllers/loan.controller.js
+   - Loan product is optional now that the dropdown was removed
+   - If product is missing or inactive, stores product_id = null
+     instead of blocking submission
    ============================================================ */
 
 const { run, get, all } = require('../database');
@@ -14,10 +17,11 @@ async function apply(req, res, next) {
   try {
     if (!req.user) return res.status(401).json({ message: 'Authentication required.' });
     const b = req.body;
+    
     const required = [
       'full_name', 'email', 'phone', 'country', 'address',
       'employment_status', 'income_range', 'employment_info',
-      'product_id', 'amount_requested', 'repayment_period', 'purpose'
+      'amount_requested', 'repayment_period', 'purpose'
     ];
     for (const key of required) {
       if (!b[key] || !String(b[key]).trim()) {
@@ -26,11 +30,17 @@ async function apply(req, res, next) {
     }
     if (!isValidEmail(b.email)) return res.status(400).json({ message: 'Invalid email address.' });
     
-    const productId = parseInt(b.product_id, 10);
-    if (!Number.isFinite(productId)) return res.status(400).json({ message: 'Invalid loan product.' });
-    const product = get('SELECT id, is_active FROM loan_products WHERE id = ?', [productId]);
-    if (!product) return res.status(400).json({ message: 'Selected loan product does not exist.' });
-    if (!product.is_active) return res.status(400).json({ message: 'Selected loan product is not currently available.' });
+    /* Loan product: optional — use only if it exists AND is active; otherwise null */
+    let productId = null;
+    if (b.product_id !== undefined && b.product_id !== null && String(b.product_id).trim() !== '') {
+      const parsed = parseInt(b.product_id, 10);
+      if (Number.isFinite(parsed)) {
+        const product = get('SELECT id, is_active FROM loan_products WHERE id = ?', [parsed]);
+        if (product && product.is_active) {
+          productId = product.id;
+        }
+      }
+    }
     
     if (!bool(b.privacy_consent) || !bool(b.accurate_declaration)) {
       return res.status(400).json({ message: 'Consent and declaration are required.' });
@@ -63,7 +73,7 @@ async function apply(req, res, next) {
       }
     }
     
-    auditService.log(req, 'loan.apply', 'loan_application', applicationId, { reference });
+    auditService.log(req, `LOAN APPLIED → ${reference} — ${b.full_name} (${b.email})`, 'loan_application', applicationId, { reference, amount });
     notifyService.create(
       req.user.id, 'Loan Application Received',
       `Your loan application (${reference}) has been received and is awaiting review.`,
