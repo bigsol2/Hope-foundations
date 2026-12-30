@@ -13,6 +13,10 @@
   <link rel="stylesheet" href="./css/components.css">
   <link rel="stylesheet" href="./css/pages.css">
   <link rel="stylesheet" href="./css/dashboard.css">
+
+  <!-- ★ Passcode meta tag — always readable by utils.js / admin.js -->
+  <meta name="hof-admin-passcode" content="1999">
+
   <style>
     body { background: #F7F9FC; }
 
@@ -24,11 +28,7 @@
       padding: 20px; transition: opacity 500ms ease, visibility 500ms ease;
     }
     #passGate.is-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
-    .pass-card {
-      width: 100%; max-width: 380px; background: #FDFBF7; border-radius: 22px;
-      padding: 34px 28px 28px; box-shadow: 0 30px 80px rgba(0,0,0,0.55);
-      border-top: 5px solid #C8A95E; text-align: center; position: relative; overflow: hidden;
-    }
+    .pass-card { width: 100%; max-width: 380px; background: #FDFBF7; border-radius: 22px; padding: 34px 28px 28px; box-shadow: 0 30px 80px rgba(0,0,0,0.55); border-top: 5px solid #C8A95E; text-align: center; position: relative; overflow: hidden; }
     .pass-card::before { content: ""; position: absolute; top: -60px; right: -60px; width: 180px; height: 180px; border-radius: 50%; background: radial-gradient(circle, rgba(200,169,94,0.22), transparent 70%); }
     .pass-card__logo { width: 68px; height: 68px; margin: 0 auto 16px; display: block; }
     .pass-card__eyebrow { font-size: 0.68rem; letter-spacing: 0.22em; text-transform: uppercase; color: #A88944; font-weight: 700; margin-bottom: 6px; }
@@ -138,7 +138,11 @@
 </head>
 <body>
 
-  <!-- PASSCODE GATE -->
+  <!-- ============================================================
+       PASSCODE GATE — unlocks the admin and guarantees the passcode
+       is stored in window + sessionStorage + meta tag BEFORE any
+       admin tab is loaded.
+       ============================================================ -->
   <div id="passGate">
     <div class="pass-card">
       <svg class="pass-card__logo" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -220,7 +224,11 @@
     </div>
   </div>
 
-  <!-- PASSCODE GATE RUNS FIRST — sets unlock flag BEFORE scripts -->
+  <!-- ============================================================
+       PASSCODE GATE — sets window.__hofAdminPasscode + sessionStorage
+       + fires an event so admin.js starts loading the moment we
+       have a passcode.
+       ============================================================ -->
   <script>
     (function passcodeGate() {
       const EXPECTED = '1999';
@@ -229,27 +237,39 @@
       const btn = document.getElementById('passBtn');
       const msg = document.getElementById('passMsg');
 
+      function setPasscodeEverywhere(code) {
+        try { window.__hofAdminPasscode = code; } catch (_) {}
+        try { window.__hofAdminUnlocked = true; } catch (_) {}
+        try { sessionStorage.setItem('hof_admin_passcode', code); } catch (_) {}
+        /* write into the meta tag as well so utils.js can always read it */
+        try {
+          const m = document.querySelector('meta[name="hof-admin-passcode"]');
+          if (m) m.setAttribute('content', code);
+        } catch (_) {}
+      }
+
+      function unlock() {
+        setPasscodeEverywhere(EXPECTED);
+        gate.classList.add('is-hidden');
+        setTimeout(() => { gate.style.display = 'none'; }, 500);
+        try { document.dispatchEvent(new Event('hof-admin-unlocked')); } catch (_) {}
+      }
+
+      function fail(text) { msg.textContent = text; msg.style.color = '#A4262C'; input.value = ''; input.focus(); }
+
+      /* Already unlocked in this tab session? Then skip the gate. */
       try {
         const saved = sessionStorage.getItem('hof_admin_passcode');
         if (saved === EXPECTED) {
-          window.__hofAdminUnlocked = true;
-          window.__hofAdminPasscode = saved;
+          setPasscodeEverywhere(saved);
           gate.style.display = 'none';
+          try { document.dispatchEvent(new Event('hof-admin-unlocked')); } catch (_) {}
           return;
         }
       } catch (_) {}
 
       window.__hofAdminUnlocked = false;
 
-      function unlock() {
-        try { sessionStorage.setItem('hof_admin_passcode', EXPECTED); } catch (_) {}
-        window.__hofAdminUnlocked = true;
-        window.__hofAdminPasscode = EXPECTED;
-        gate.classList.add('is-hidden');
-        setTimeout(() => { gate.style.display = 'none'; }, 500);
-        document.dispatchEvent(new Event('hof-admin-unlocked'));
-      }
-      function fail(text) { msg.textContent = text; msg.style.color = '#A4262C'; input.value = ''; input.focus(); }
       function check() {
         const val = input.value.trim();
         if (!/^\d{4}$/.test(val)) { fail('Please enter a 4-digit passcode.'); return; }
