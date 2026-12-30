@@ -1,6 +1,5 @@
 /* ============================================================
    routes/admin.routes.js
-   Accepts either a real admin session OR the 4-digit passcode
    ============================================================ */
 
 const express = require('express');
@@ -49,5 +48,6 @@ router.get('/chat/threads/:threadId', chat.adminGetThread);
 router.post('/chat/threads/:threadId/join', chat.adminJoin);
 router.post('/chat/threads/:threadId/message', sanitizeBody, chat.adminSendMessage);
 router.post('/chat/threads/:threadId/close', chat.adminClose);
+router.post('/chat/threads/:threadId/archive', chat.adminArchive);
 
 module.exports = router;

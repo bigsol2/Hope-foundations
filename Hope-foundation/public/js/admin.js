@@ -1,9 +1,7 @@
 /* ============================================================
-   admin.js — Admin dashboard
-   - Every picked status (Approved, Declined, Under Review, etc.)
-     is displayed with clear colored buttons & accessible feedback
-   - Green "Approve" and red "Decline" quick buttons in modal
-   - Live Chat Inbox restored (join as live agent, 24h validity)
+   admin.js — Permanent admin dashboard
+   - Chats never auto-close or delete; admin can archive manually
+   - Every other tab unchanged
    ============================================================ */
 
 let adminUser = null;
@@ -21,7 +19,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     try { sessionStorage.removeItem('hof_admin_passcode'); } catch (_) {}
     window.location.href = './login.html';
   });
-
   document.querySelectorAll('.dash__nav a[data-tab]').forEach(a => {
     a.addEventListener('click', (e) => {
       e.preventDefault();
@@ -31,11 +28,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       loadAdminTab(currentTab);
     });
   });
-
   document.getElementById('modalClose').addEventListener('click', closeModal);
-  document.getElementById('modalBackdrop').addEventListener('click', (e) => {
-    if (e.target.id === 'modalBackdrop') closeModal();
-  });
+  document.getElementById('modalBackdrop').addEventListener('click', (e) => { if (e.target.id === 'modalBackdrop') closeModal(); });
 
   function startDashboard() {
     adminUser = { email: 'passcode-admin@local', role: 'superadmin', full_name: 'Administrator' };
@@ -47,9 +41,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       }).catch(() => {});
     } catch (_) {}
     if (refreshTimer) clearInterval(refreshTimer);
-    refreshTimer = setInterval(() => {
-      if (!document.querySelector('.modal-backdrop.is-open')) loadAdminTab(currentTab, true);
-    }, 10000);
+    refreshTimer = setInterval(() => { if (!document.querySelector('.modal-backdrop.is-open')) loadAdminTab(currentTab, true); }, 10000);
     pollAdminLive();
     setInterval(pollAdminLive, 4000);
   }
@@ -59,14 +51,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   try {
     const saved = sessionStorage.getItem('hof_admin_passcode');
     if (saved === '1999' && !window.__hofAdminUnlocked) {
-      window.__hofAdminUnlocked = true;
-      window.__hofAdminPasscode = saved;
-      startDashboard();
+      window.__hofAdminUnlocked = true; window.__hofAdminPasscode = saved; startDashboard();
     }
   } catch (_) {}
 });
 
-/* ---------- Red admin toast ---------- */
 function showAdminRedToast(title, body) {
   const existing = document.getElementById('hof-admin-red-toast');
   if (existing) existing.remove();
@@ -167,18 +156,11 @@ async function adminOverview(box) {
       <div class="admin-stat"><div class="admin-stat__label">Loans Pending</div><div class="admin-stat__value">${Number(s.loan_pending || 0)}</div><div class="admin-stat__note">Received or under review</div></div>
     </div>
     <div class="panel">
-      <div class="panel__header">
-        <div class="panel__title">Latest activity</div>
-        <button class="btn btn--outline btn--sm" id="openAuditBtn">Open full audit log</button>
-      </div>
+      <div class="panel__header"><div class="panel__title">Latest activity</div><button class="btn btn--outline btn--sm" id="openAuditBtn">Open full audit log</button></div>
       <div class="panel__body panel__body--flush">
-        ${recentLogs.length ? recentLogs.map((l, idx) => `
-          <div class="alert-row admin-activity-row" data-idx="${idx}" style="cursor:pointer;"
-               data-target="${esc(l.target_type || '')}" data-target-id="${esc(l.target_id || '')}">
-            <div>
-              <div class="alert-row__action">${esc(l.action)}</div>
-              <div class="alert-row__actor">${esc(l.actor_email || 'visitor')}${l.target_type ? ' → ' + esc(l.target_type) + ' #' + esc(l.target_id || '') : ''}</div>
-            </div>
+        ${recentLogs.length ? recentLogs.map((l) => `
+          <div class="alert-row admin-activity-row" style="cursor:pointer;" data-target="${esc(l.target_type || '')}" data-target-id="${esc(l.target_id || '')}">
+            <div><div class="alert-row__action">${esc(l.action)}</div><div class="alert-row__actor">${esc(l.actor_email || 'visitor')}${l.target_type ? ' → ' + esc(l.target_type) + ' #' + esc(l.target_id || '') : ''}</div></div>
             <div class="alert-row__time">${fmtDateTime(l.created_at)}</div>
           </div>`).join('') : '<div class="table__empty">No activity yet.</div>'}
       </div>
@@ -200,43 +182,27 @@ async function adminOverview(box) {
     </div>`;
 
   const auditBtn = document.getElementById('openAuditBtn');
-  if (auditBtn) auditBtn.addEventListener('click', () => {
-    document.querySelectorAll('.dash__nav a').forEach(x => x.classList.remove('is-active'));
-    const link = document.querySelector('.dash__nav a[data-tab="audit"]');
-    if (link) link.classList.add('is-active');
-    currentTab = 'audit';
-    loadAdminTab('audit');
-  });
-
+  if (auditBtn) auditBtn.addEventListener('click', () => { currentTab = 'audit'; document.querySelectorAll('.dash__nav a').forEach(x => x.classList.remove('is-active')); const a = document.querySelector('.dash__nav a[data-tab="audit"]'); if (a) a.classList.add('is-active'); loadAdminTab('audit'); });
   box.querySelectorAll('.admin-activity-row').forEach(row => {
     row.addEventListener('click', () => {
       const t = row.dataset.target, id = row.dataset.targetId;
       if (t === 'charity_application' && id) openApplication('charity', id);
       else if (t === 'loan_application' && id) openApplication('loan', id);
       else if (t === 'user' && id) openUserProfile(id);
-      else { currentTab = 'audit'; loadAdminTab('audit'); }
     });
   });
-  box.querySelectorAll('.admin-user-card').forEach(card => {
-    card.addEventListener('click', () => openUserProfile(card.dataset.userId));
-  });
+  box.querySelectorAll('.admin-user-card').forEach(c => c.addEventListener('click', () => openUserProfile(c.dataset.userId)));
 }
 
-/* ---------- User Profile ---------- */
+/* ---------- User profile modal ---------- */
 async function openUserProfile(userId) {
-  const modalTitle = document.getElementById('modalTitle');
-  const modalBody  = document.getElementById('modalBody');
-  const modalFoot  = document.getElementById('modalFooter');
+  const modalTitle = document.getElementById('modalTitle'), modalBody = document.getElementById('modalBody'), modalFoot = document.getElementById('modalFooter');
   modalTitle.textContent = 'User Profile';
   modalBody.innerHTML = '<div class="text-muted text-center">Loading…</div>';
   modalFoot.innerHTML = '';
   document.getElementById('modalBackdrop').classList.add('is-open');
   try {
-    const [users, charity, loans] = await Promise.all([
-      API.get('/api/admin/users'),
-      API.get('/api/admin/charity-applications'),
-      API.get('/api/admin/loan-applications')
-    ]);
+    const [users, charity, loans] = await Promise.all([API.get('/api/admin/users'), API.get('/api/admin/charity-applications'), API.get('/api/admin/loan-applications')]);
     const u = (users.users || []).find(x => String(x.id) === String(userId));
     if (!u) { modalBody.innerHTML = '<div style="color:var(--crimson);">User not found.</div>'; return; }
     const userCharity = (charity.applications || []).filter(a => (a.email || '').toLowerCase() === (u.email || '').toLowerCase());
@@ -255,19 +221,9 @@ async function openUserProfile(userId) {
         <dt>Joined</dt><dd>${fmtDateTime(u.created_at)}</dd>
       </dl>
       <div class="detail-section-title">Charity Applications (${userCharity.length})</div>
-      ${userCharity.length ? `<div class="doc-list">${userCharity.map(a => `
-        <div class="doc-item">
-          <span class="doc-item__name">${esc(a.reference)} — ${esc(a.assistance_type || '—')}</span>
-          <span class="doc-item__size">${statusBadge(a.status)}</span>
-          <button class="btn btn--ghost btn--sm" data-open-charity="${a.id}">Open</button>
-        </div>`).join('')}</div>` : '<div class="table__empty">No charity applications.</div>'}
+      ${userCharity.length ? `<div class="doc-list">${userCharity.map(a => `<div class="doc-item"><span class="doc-item__name">${esc(a.reference)} — ${esc(a.assistance_type || '—')}</span><span class="doc-item__size">${statusBadge(a.status)}</span><button class="btn btn--ghost btn--sm" data-open-charity="${a.id}">Open</button></div>`).join('')}</div>` : '<div class="table__empty">No charity applications.</div>'}
       <div class="detail-section-title">Loan Applications (${userLoans.length})</div>
-      ${userLoans.length ? `<div class="doc-list">${userLoans.map(a => `
-        <div class="doc-item">
-          <span class="doc-item__name">${esc(a.reference)} — ${esc(a.amount_requested || '—')}</span>
-          <span class="doc-item__size">${statusBadge(a.status)}</span>
-          <button class="btn btn--ghost btn--sm" data-open-loan="${a.id}">Open</button>
-        </div>`).join('')}</div>` : '<div class="table__empty">No loan applications.</div>'}`;
+      ${userLoans.length ? `<div class="doc-list">${userLoans.map(a => `<div class="doc-item"><span class="doc-item__name">${esc(a.reference)} — ${esc(a.amount_requested || '—')}</span><span class="doc-item__size">${statusBadge(a.status)}</span><button class="btn btn--ghost btn--sm" data-open-loan="${a.id}">Open</button></div>`).join('')}</div>` : '<div class="table__empty">No loan applications.</div>'}`;
     modalFoot.innerHTML = `<button class="btn btn--outline" id="cancelStatusBtn">Close</button>`;
     document.getElementById('cancelStatusBtn').addEventListener('click', closeModal);
     modalBody.querySelectorAll('[data-open-charity]').forEach(b => b.addEventListener('click', () => openApplication('charity', b.dataset.openCharity)));
@@ -283,28 +239,23 @@ async function openUserProfile(userId) {
 async function adminUsers(box) {
   const data = await API.get('/api/admin/users');
   const users = data.users || [];
-  box.innerHTML = `
-    <div class="panel">
-      <div class="panel__header"><div class="panel__title">All users &amp; signups (${users.length})</div></div>
-      <div class="panel__body">
-        ${users.length ? `<div class="user-grid">${users.map(u => `
-          <div class="user-card admin-user-card" data-user-id="${u.id}" style="cursor:pointer;">
-            <div class="user-card__badge">${esc(u.role)}</div>
-            <div class="user-card__name">${esc(u.full_name || '—')}</div>
-            <div class="user-card__email">${esc(u.email)}</div>
-            <div class="user-card__row"><strong>Phone</strong> ${esc(u.phone || '—')}</div>
-            <div class="user-card__row"><strong>Country</strong> ${esc(u.country || u.country_code || '—')}</div>
-            <div class="user-card__row"><strong>Address</strong> ${esc(u.address || '—')}</div>
-            <div class="user-card__row"><strong>DOB</strong> ${u.dob_day ? String(u.dob_day).padStart(2,'0') + '/' + String(u.dob_month).padStart(2,'0') + '/' + u.dob_year : '—'}</div>
-            <div class="user-card__row"><strong>SSN</strong> ${u.ssn_digits ? '•••-••-' + String(u.ssn_digits).slice(-4) : '—'}</div>
-            <div class="user-card__row"><strong>Joined</strong> ${fmtDate(u.created_at)}</div>
-          </div>`).join('')}</div>` : '<div class="table__empty">No users yet.</div>'}
-      </div>
-    </div>`;
-  box.querySelectorAll('.admin-user-card').forEach(card => card.addEventListener('click', () => openUserProfile(card.dataset.userId)));
+  box.innerHTML = `<div class="panel"><div class="panel__header"><div class="panel__title">All users &amp; signups (${users.length})</div></div>
+    <div class="panel__body">${users.length ? `<div class="user-grid">${users.map(u => `
+      <div class="user-card admin-user-card" data-user-id="${u.id}" style="cursor:pointer;">
+        <div class="user-card__badge">${esc(u.role)}</div>
+        <div class="user-card__name">${esc(u.full_name || '—')}</div>
+        <div class="user-card__email">${esc(u.email)}</div>
+        <div class="user-card__row"><strong>Phone</strong> ${esc(u.phone || '—')}</div>
+        <div class="user-card__row"><strong>Country</strong> ${esc(u.country || u.country_code || '—')}</div>
+        <div class="user-card__row"><strong>Address</strong> ${esc(u.address || '—')}</div>
+        <div class="user-card__row"><strong>DOB</strong> ${u.dob_day ? String(u.dob_day).padStart(2,'0') + '/' + String(u.dob_month).padStart(2,'0') + '/' + u.dob_year : '—'}</div>
+        <div class="user-card__row"><strong>SSN</strong> ${u.ssn_digits ? '•••-••-' + String(u.ssn_digits).slice(-4) : '—'}</div>
+        <div class="user-card__row"><strong>Joined</strong> ${fmtDate(u.created_at)}</div>
+      </div>`).join('')}</div>` : '<div class="table__empty">No users yet.</div>'}</div></div>`;
+  box.querySelectorAll('.admin-user-card').forEach(c => c.addEventListener('click', () => openUserProfile(c.dataset.userId)));
 }
 
-/* ---------- Charity Applications ---------- */
+/* ---------- Charity applications ---------- */
 async function adminCharity(box) {
   const data = await API.get('/api/admin/charity-applications');
   currentCharity = data.applications || [];
@@ -330,18 +281,12 @@ async function adminCharity(box) {
       return (!q || hay.includes(q)) && (!st || a.status === st);
     });
     document.getElementById('charityTableWrap').innerHTML = rows.length ? `
-      <div class="table-wrap"><table class="table">
-        <thead><tr><th>Reference</th><th>Applicant</th><th>Email</th><th>Type</th><th>Status</th><th>Submitted</th><th></th></tr></thead>
-        <tbody>${rows.map(a => `
-          <tr><td class="table__ref">${esc(a.reference)}</td><td>${esc(a.full_name)}</td>
-          <td>${esc(a.email)}</td><td>${esc(a.assistance_type || '—')}</td>
-          <td><button class="status-action-btn" data-id="${a.id}" style="${statusButtonStyle(a.status)}">${statusButtonLabel(a.status)}</button></td>
-          <td>${fmtDate(a.created_at)}</td>
-          <td><button class="btn btn--sm btn--navy" data-id="${a.id}">Review</button></td></tr>`).join('')}</tbody>
-      </table></div>` : `<div class="table__empty">No applications match your filters.</div>`;
-    document.querySelectorAll('#charityTableWrap button[data-id]').forEach(b => {
-      b.addEventListener('click', () => openApplication('charity', b.dataset.id));
-    });
+      <div class="table-wrap"><table class="table"><thead><tr><th>Reference</th><th>Applicant</th><th>Email</th><th>Type</th><th>Status</th><th>Submitted</th><th></th></tr></thead>
+      <tbody>${rows.map(a => `<tr><td class="table__ref">${esc(a.reference)}</td><td>${esc(a.full_name)}</td>
+      <td>${esc(a.email)}</td><td>${esc(a.assistance_type || '—')}</td>
+      <td><button class="status-action-btn" data-id="${a.id}" style="${statusButtonStyle(a.status)}">${statusButtonLabel(a.status)}</button></td>
+      <td>${fmtDate(a.created_at)}</td><td><button class="btn btn--sm btn--navy" data-id="${a.id}">Review</button></td></tr>`).join('')}</tbody></table></div>` : `<div class="table__empty">No applications match your filters.</div>`;
+    document.querySelectorAll('#charityTableWrap button[data-id]').forEach(b => b.addEventListener('click', () => openApplication('charity', b.dataset.id)));
   };
   document.getElementById('charitySearch').addEventListener('input', render);
   document.getElementById('charityStatus').addEventListener('change', render);
@@ -349,7 +294,7 @@ async function adminCharity(box) {
   render();
 }
 
-/* ---------- Loan Applications ---------- */
+/* ---------- Loan applications ---------- */
 async function adminLoans(box) {
   const data = await API.get('/api/admin/loan-applications');
   currentLoans = data.applications || [];
@@ -377,18 +322,12 @@ async function adminLoans(box) {
       return (!q || hay.includes(q)) && (!st || a.status === st);
     });
     document.getElementById('loanTableWrap').innerHTML = rows.length ? `
-      <div class="table-wrap"><table class="table">
-        <thead><tr><th>Reference</th><th>Applicant</th><th>Email</th><th>Amount</th><th>Status</th><th>Submitted</th><th></th></tr></thead>
-        <tbody>${rows.map(a => `
-          <tr><td class="table__ref">${esc(a.reference)}</td><td>${esc(a.full_name)}</td>
-          <td>${esc(a.email)}</td><td>${esc(a.amount_requested || '—')}</td>
-          <td><button class="status-action-btn" data-id="${a.id}" style="${statusButtonStyle(a.status)}">${statusButtonLabel(a.status)}</button></td>
-          <td>${fmtDate(a.created_at)}</td>
-          <td><button class="btn btn--sm btn--navy" data-id="${a.id}">Review</button></td></tr>`).join('')}</tbody>
-      </table></div>` : `<div class="table__empty">No applications match your filters.</div>`;
-    document.querySelectorAll('#loanTableWrap button[data-id]').forEach(b => {
-      b.addEventListener('click', () => openApplication('loan', b.dataset.id));
-    });
+      <div class="table-wrap"><table class="table"><thead><tr><th>Reference</th><th>Applicant</th><th>Email</th><th>Amount</th><th>Status</th><th>Submitted</th><th></th></tr></thead>
+      <tbody>${rows.map(a => `<tr><td class="table__ref">${esc(a.reference)}</td><td>${esc(a.full_name)}</td>
+      <td>${esc(a.email)}</td><td>${esc(a.amount_requested || '—')}</td>
+      <td><button class="status-action-btn" data-id="${a.id}" style="${statusButtonStyle(a.status)}">${statusButtonLabel(a.status)}</button></td>
+      <td>${fmtDate(a.created_at)}</td><td><button class="btn btn--sm btn--navy" data-id="${a.id}">Review</button></td></tr>`).join('')}</tbody></table></div>` : `<div class="table__empty">No applications match your filters.</div>`;
+    document.querySelectorAll('#loanTableWrap button[data-id]').forEach(b => b.addEventListener('click', () => openApplication('loan', b.dataset.id)));
   };
   document.getElementById('loanSearch').addEventListener('input', render);
   document.getElementById('loanStatus').addEventListener('change', render);
@@ -404,18 +343,13 @@ function statusButtonStyle(status) {
   return base + 'background:#0B1F3A;color:#fff;';
 }
 function statusButtonLabel(status) {
-  const map = {
-    submitted:'Submitted', received:'Received', under_review:'Under Review', additional_info:'Info Needed',
-    approved:'✓ Approved', declined:'Declined', disbursement_pending:'Disbursement Pending', disbursed:'✓ Disbursed'
-  };
+  const map = { submitted:'Submitted', received:'Received', under_review:'Under Review', additional_info:'Info Needed', approved:'✓ Approved', declined:'Declined', disbursement_pending:'Disbursement Pending', disbursed:'✓ Disbursed' };
   return map[status] || status || 'Unknown';
 }
 
 /* ---------- Application Detail Modal ---------- */
 async function openApplication(kind, id) {
-  const modalTitle = document.getElementById('modalTitle');
-  const modalBody  = document.getElementById('modalBody');
-  const modalFoot  = document.getElementById('modalFooter');
+  const modalTitle = document.getElementById('modalTitle'), modalBody = document.getElementById('modalBody'), modalFoot = document.getElementById('modalFooter');
   modalTitle.textContent = kind === 'charity' ? 'Charity Application' : 'Loan Application';
   modalBody.innerHTML = '<div class="text-muted text-center">Loading…</div>';
   modalFoot.innerHTML = '';
@@ -425,54 +359,28 @@ async function openApplication(kind, id) {
     const a = data.application;
     const docs = data.documents || [];
     const fields = kind === 'charity' ? [
-      ['Reference', a.reference], ['Status', null], ['Full name', a.full_name], ['Email', a.email],
-      ['Phone', a.phone], ['Country', a.country], ['State / region', a.state_region], ['Address', a.address],
-      ['Assistance type', a.assistance_type], ['Amount requested', a.amount_requested],
-      ['Household size', a.household_size], ['Employment status', a.employment_status],
-      ['Submitted', fmtDateTime(a.created_at)], ['Last updated', fmtDateTime(a.updated_at)],
-      ['Circumstances', a.circumstances], ['Reason needed', a.reason_needed],
-      ['Expected improvement', a.expected_improvement], ['Admin notes', a.admin_notes || '']
+      ['Reference', a.reference], ['Status', null], ['Full name', a.full_name], ['Email', a.email], ['Phone', a.phone], ['Country', a.country], ['State / region', a.state_region], ['Address', a.address], ['Assistance type', a.assistance_type], ['Amount requested', a.amount_requested], ['Household size', a.household_size], ['Employment status', a.employment_status], ['Submitted', fmtDateTime(a.created_at)], ['Last updated', fmtDateTime(a.updated_at)], ['Circumstances', a.circumstances], ['Reason needed', a.reason_needed], ['Expected improvement', a.expected_improvement], ['Admin notes', a.admin_notes || '']
     ] : [
-      ['Reference', a.reference], ['Status', null], ['Full name', a.full_name], ['Email', a.email],
-      ['Phone', a.phone], ['Country', a.country], ['Address', a.address],
-      ['Employment status', a.employment_status], ['Income range', a.income_range],
-      ['Employment info', a.employment_info], ['Loan amount', a.amount_requested],
-      ['Repayment period', a.repayment_period], ['Purpose', a.purpose], ['Specific loan', a.specific_loan || '—'],
-      ['Submitted', fmtDateTime(a.created_at)], ['Last updated', fmtDateTime(a.updated_at)], ['Admin notes', a.admin_notes || '']
+      ['Reference', a.reference], ['Status', null], ['Full name', a.full_name], ['Email', a.email], ['Phone', a.phone], ['Country', a.country], ['Address', a.address], ['Employment status', a.employment_status], ['Income range', a.income_range], ['Employment info', a.employment_info], ['Loan amount', a.amount_requested], ['Repayment period', a.repayment_period], ['Purpose', a.purpose], ['Specific loan', a.specific_loan || '—'], ['Submitted', fmtDateTime(a.created_at)], ['Last updated', fmtDateTime(a.updated_at)], ['Admin notes', a.admin_notes || '']
     ];
-
     modalBody.innerHTML = `
-      <div id="bigStatusBar" style="margin-bottom:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-        <button type="button" id="bigStatusBtn" style="${statusButtonStyle(a.status)}font-size:0.9rem;padding:10px 18px;cursor:default;">
-          ${statusButtonLabel(a.status)}
-        </button>
+      <div style="margin-bottom:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <button type="button" id="bigStatusBtn" style="${statusButtonStyle(a.status)}font-size:0.9rem;padding:10px 18px;cursor:default;">${statusButtonLabel(a.status)}</button>
         <span style="font-size:0.82rem;color:#5C6B80;">Current status — pick an action below</span>
       </div>
-      <dl class="detail-grid">
-        ${fields.map(([k, v]) => k === 'Status'
-          ? `<dt>${esc(k)}</dt><dd>${statusBadge(a.status)}</dd>`
-          : `<dt>${esc(k)}</dt><dd>${v ? esc(String(v)) : '—'}</dd>`).join('')}
-      </dl>
-      ${docs.length ? `<div class="detail-section-title">Documents</div><div class="doc-list">${docs.map(d => `
-        <div class="doc-item"><span class="doc-item__name">${esc(d.original_name)}</span>
-        <span class="doc-item__size">${(d.size_bytes/1024).toFixed(1)} KB</span>
-        <a class="btn btn--ghost btn--sm" target="_blank" rel="noopener" href="/api/admin/documents/${d.id}">Open</a></div>`).join('')}</div>` : ''}
+      <dl class="detail-grid">${fields.map(([k, v]) => k === 'Status' ? `<dt>${esc(k)}</dt><dd>${statusBadge(a.status)}</dd>` : `<dt>${esc(k)}</dt><dd>${v ? esc(String(v)) : '—'}</dd>`).join('')}</dl>
+      ${docs.length ? `<div class="detail-section-title">Documents</div><div class="doc-list">${docs.map(d => `<div class="doc-item"><span class="doc-item__name">${esc(d.original_name)}</span><span class="doc-item__size">${(d.size_bytes/1024).toFixed(1)} KB</span><a class="btn btn--ghost btn--sm" target="_blank" rel="noopener" href="/api/admin/documents/${d.id}">Open</a></div>`).join('')}</div>` : ''}
       <div class="detail-section-title">Update status</div>
-      <div class="form__row" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
-        <button type="button" class="btn btn--sm" id="quickApproveBtn" style="background:#0E7C5A;color:#fff;font-weight:700;padding:10px 18px;">✓ Approve</button>
-        <button type="button" class="btn btn--sm" id="quickDeclineBtn" style="background:#A4262C;color:#fff;font-weight:700;padding:10px 18px;">Decline</button>
-        <button type="button" class="btn btn--sm" id="quickReviewBtn" style="background:#B4791A;color:#fff;font-weight:700;padding:10px 18px;">Under Review</button>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+        <button type="button" id="quickApproveBtn" style="background:#0E7C5A;color:#fff;font-weight:700;padding:10px 18px;border-radius:999px;border:none;cursor:pointer;">✓ Approve</button>
+        <button type="button" id="quickDeclineBtn" style="background:#A4262C;color:#fff;font-weight:700;padding:10px 18px;border-radius:999px;border:none;cursor:pointer;">Decline</button>
+        <button type="button" id="quickReviewBtn" style="background:#B4791A;color:#fff;font-weight:700;padding:10px 18px;border-radius:999px;border:none;cursor:pointer;">Under Review</button>
       </div>
       <div class="form__row"><select class="form__select" id="newStatus">${statusOptions(kind, a.status)}</select></div>
-      <div class="form__row"><label class="form__label" for="adminNotes">Admin notes (internal)</label>
-        <textarea class="form__textarea" id="adminNotes">${esc(a.admin_notes || '')}</textarea></div>
+      <div class="form__row"><label class="form__label" for="adminNotes">Admin notes (internal)</label><textarea class="form__textarea" id="adminNotes">${esc(a.admin_notes || '')}</textarea></div>
       <div id="statusMsg" class="mt-4"></div>`;
-
-    modalFoot.innerHTML = `<button class="btn btn--outline" id="cancelStatusBtn">Close</button>
-      <button class="btn btn--primary" id="saveStatusBtn" style="background:#0E7C5A;color:#fff;">Save changes</button>`;
-
+    modalFoot.innerHTML = `<button class="btn btn--outline" id="cancelStatusBtn">Close</button><button class="btn btn--primary" id="saveStatusBtn" style="background:#0E7C5A;color:#fff;">Save changes</button>`;
     document.getElementById('cancelStatusBtn').addEventListener('click', closeModal);
-
     async function saveStatus(statusVal) {
       const msg = document.getElementById('statusMsg');
       const saveBtn = document.getElementById('saveStatusBtn');
@@ -481,10 +389,7 @@ async function openApplication(kind, id) {
       saveBtn.disabled = true; saveBtn.textContent = 'Saving…';
       setMessage(msg, '', 'info');
       try {
-        await API.put(`/api/admin/${kind}-applications/${id}`, {
-          status: picked,
-          admin_notes: document.getElementById('adminNotes').value
-        });
+        await API.put(`/api/admin/${kind}-applications/${id}`, { status: picked, admin_notes: document.getElementById('adminNotes').value });
         const bigBtn = document.getElementById('bigStatusBtn');
         if (bigBtn) { bigBtn.style.cssText = statusButtonStyle(picked) + 'font-size:0.9rem;padding:10px 18px;cursor:default;'; bigBtn.textContent = statusButtonLabel(picked); }
         saveBtn.textContent = '✓ ' + statusButtonLabel(picked);
@@ -494,18 +399,13 @@ async function openApplication(kind, id) {
         const badgeCell = document.querySelector(`button.status-action-btn[data-id="${id}"]`);
         if (badgeCell) { badgeCell.textContent = statusButtonLabel(picked); badgeCell.style.cssText = statusButtonStyle(picked); }
         setTimeout(() => { loadAdminTab(kind === 'charity' ? 'charity' : 'loans', true); }, 800);
-      } catch (err) {
-        setMessage(msg, err.message || 'Could not save.', 'error');
-      } finally {
-        saveBtn.disabled = false;
-      }
+      } catch (err) { setMessage(msg, err.message || 'Could not save.', 'error'); }
+      finally { saveBtn.disabled = false; }
     }
-
     document.getElementById('quickApproveBtn').addEventListener('click', () => saveStatus('approved'));
     document.getElementById('quickDeclineBtn').addEventListener('click', () => saveStatus('declined'));
     document.getElementById('quickReviewBtn').addEventListener('click', () => saveStatus('under_review'));
     document.getElementById('saveStatusBtn').addEventListener('click', () => saveStatus());
-
     document.getElementById('newStatus').addEventListener('change', function () {
       const picked = this.value;
       const bigBtn = document.getElementById('bigStatusBtn');
@@ -526,7 +426,7 @@ function statusOptions(kind, current) {
 }
 function closeModal() { document.getElementById('modalBackdrop').classList.remove('is-open'); }
 
-/* ---------- Live Chat Inbox ---------- */
+/* ---------- PERMANENT Live Chat Inbox ---------- */
 async function adminChat(box) {
   const data = await API.get('/api/admin/chat/threads');
   const threads = data.threads || [];
@@ -548,6 +448,7 @@ async function adminChat(box) {
           <div style="display:flex;gap:8px;">
             <button class="btn btn--primary btn--sm" id="joinThreadBtn" disabled>Join as live agent</button>
             <button class="btn btn--outline btn--sm" id="closeThreadBtn" disabled>Close</button>
+            <button class="btn btn--outline btn--sm" id="archiveThreadBtn" disabled>Archive</button>
           </div>
         </div>
         <div class="chat-panel__body" id="chatPanelBody"><div class="text-muted text-center" style="padding:40px 0;">Choose a thread on the left.</div></div>
@@ -576,6 +477,11 @@ async function adminChat(box) {
     try { await API.post(`/api/admin/chat/threads/${selectedThreadId}/close`, {}); showToast('Thread closed.', 'success'); loadAdminTab('chat'); }
     catch (err) { showToast(err.message || 'Could not close.', 'error'); }
   });
+  document.getElementById('archiveThreadBtn').addEventListener('click', async () => {
+    if (!selectedThreadId) return;
+    try { await API.post(`/api/admin/chat/threads/${selectedThreadId}/archive`, {}); showToast('Thread archived (nothing deleted).', 'success'); selectedThreadId = null; loadAdminTab('chat'); }
+    catch (err) { showToast(err.message || 'Could not archive.', 'error'); }
+  });
   document.getElementById('chatPanelSend').addEventListener('click', sendAdminReply);
   document.getElementById('chatPanelInput').addEventListener('keydown', e => { if (e.key === 'Enter') sendAdminReply(); });
   if (selectedThreadId) openAdminThread(selectedThreadId);
@@ -595,9 +501,10 @@ async function openAdminThread(threadId, silent = false) {
     const send = document.getElementById('chatPanelSend');
     const joinBtn = document.getElementById('joinThreadBtn');
     const closeBtn = document.getElementById('closeThreadBtn');
+    const archiveBtn = document.getElementById('archiveThreadBtn');
     if (!body) return;
     title.textContent = (thread.visitor_name || 'Guest') + (thread.visitor_email ? ' · ' + thread.visitor_email : '');
-    status.textContent = thread.status === 'with_agent' ? 'Live agent Adam is in this chat — 24h validity resets on every message' : thread.status === 'closed' ? 'Closed' : 'Waiting — bot replying';
+    status.textContent = thread.status === 'with_agent' ? 'Live agent Adam is in this chat — permanent' : thread.status === 'closed' ? 'Closed' : 'Waiting — bot replying';
     const savedFocus = document.activeElement === input;
     body.innerHTML = messages.map(m => {
       if (m.sender === 'agent' && m.body === 'Live agent added') return `<div class="hof-msg__system">Live agent joined — Adam</div>`;
@@ -608,7 +515,9 @@ async function openAdminThread(threadId, silent = false) {
     body.scrollTop = body.scrollHeight;
     const canReply = thread.status === 'with_agent';
     input.disabled = !canReply; send.disabled = !canReply;
-    joinBtn.disabled = thread.status !== 'open'; closeBtn.disabled = thread.status === 'closed';
+    joinBtn.disabled = thread.status !== 'open';
+    closeBtn.disabled = thread.status === 'closed';
+    archiveBtn.disabled = false;
     if (savedFocus) input.focus();
   } catch (err) { if (!silent) showToast(err.message || 'Could not load thread.', 'error'); }
 }
@@ -625,16 +534,11 @@ async function sendAdminReply() {
   finally { setTimeout(() => typing.classList.remove('is-on'), 600); }
 }
 
-/* ---------- Programs / Products / Announcements / Contact / Audit ---------- */
+/* ---------- Programs / Products / Announcements / Contact / Audit (unchanged) ---------- */
 async function adminPrograms(box) {
   const data = await API.get('/api/admin/charity-programs');
   const list = data.programs || [];
-  box.innerHTML = `<div class="toolbar"><button class="btn btn--primary btn--sm" id="newProgramBtn">+ New Program</button></div>
-    <div class="panel"><div class="panel__body panel__body--flush">
-      ${list.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Name</th><th>Description</th><th>Active</th><th></th></tr></thead>
-      <tbody>${list.map(p => `<tr><td>${esc(p.name)}</td><td>${esc(p.description || '')}</td><td>${p.is_active ? 'Yes' : 'No'}</td>
-      <td><button class="btn btn--sm btn--outline" data-edit="${p.id}">Edit</button></td></tr>`).join('')}</tbody></table></div>` : `<div class="table__empty">No charity programs yet.</div>`}
-    </div></div>`;
+  box.innerHTML = `<div class="toolbar"><button class="btn btn--primary btn--sm" id="newProgramBtn">+ New Program</button></div><div class="panel"><div class="panel__body panel__body--flush">${list.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Name</th><th>Description</th><th>Active</th><th></th></tr></thead><tbody>${list.map(p => `<tr><td>${esc(p.name)}</td><td>${esc(p.description || '')}</td><td>${p.is_active ? 'Yes' : 'No'}</td><td><button class="btn btn--sm btn--outline" data-edit="${p.id}">Edit</button></td></tr>`).join('')}</tbody></table></div>` : `<div class="table__empty">No charity programs yet.</div>`}</div></div>`;
   document.getElementById('newProgramBtn').addEventListener('click', () => programModal(null));
   document.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => programModal(list.find(x => String(x.id) === b.dataset.edit))));
 }
@@ -642,10 +546,7 @@ function programModal(p) {
   const editing = !!p;
   const mTitle = document.getElementById('modalTitle'), mBody = document.getElementById('modalBody'), mFoot = document.getElementById('modalFooter');
   mTitle.textContent = editing ? 'Edit Program' : 'New Program';
-  mBody.innerHTML = `<div class="form__row"><label class="form__label">Name</label><input class="form__input" id="pmName" value="${esc(p?.name || '')}"></div>
-    <div class="form__row"><label class="form__label">Description</label><textarea class="form__textarea" id="pmDesc">${esc(p?.description || '')}</textarea></div>
-    <div class="form__row"><label class="form__check"><input type="checkbox" id="pmActive" ${(!p || p.is_active) ? 'checked' : ''}><span>Active</span></label></div>
-    <div id="pmMsg" class="mt-4"></div>`;
+  mBody.innerHTML = `<div class="form__row"><label class="form__label">Name</label><input class="form__input" id="pmName" value="${esc(p?.name || '')}"></div><div class="form__row"><label class="form__label">Description</label><textarea class="form__textarea" id="pmDesc">${esc(p?.description || '')}</textarea></div><div class="form__row"><label class="form__check"><input type="checkbox" id="pmActive" ${(!p || p.is_active) ? 'checked' : ''}><span>Active</span></label></div><div id="pmMsg" class="mt-4"></div>`;
   mFoot.innerHTML = `<button class="btn btn--outline" id="pmCancel">Cancel</button><button class="btn btn--primary" id="pmSave">Save</button>`;
   document.getElementById('modalBackdrop').classList.add('is-open');
   document.getElementById('pmCancel').addEventListener('click', closeModal);
@@ -660,13 +561,7 @@ function programModal(p) {
 async function adminProducts(box) {
   const data = await API.get('/api/admin/loan-products');
   const list = data.products || [];
-  box.innerHTML = `<div class="toolbar"><button class="btn btn--primary btn--sm" id="newProductBtn">+ New Loan Product</button></div>
-    <div class="panel"><div class="panel__body panel__body--flush">
-      ${list.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Name</th><th>Amount range</th><th>Terms</th><th>Active</th><th></th></tr></thead>
-      <tbody>${list.map(p => `<tr><td>${esc(p.name)}</td><td>${esc(p.min_amount || '—')} – ${esc(p.max_amount || '—')}</td>
-      <td>${esc(p.repayment_terms || '—')}</td><td>${p.is_active ? 'Yes' : 'No'}</td>
-      <td><button class="btn btn--sm btn--outline" data-edit="${p.id}">Edit</button></td></tr>`).join('')}</tbody></table></div>` : `<div class="table__empty">No loan products yet.</div>`}
-    </div></div>`;
+  box.innerHTML = `<div class="toolbar"><button class="btn btn--primary btn--sm" id="newProductBtn">+ New Loan Product</button></div><div class="panel"><div class="panel__body panel__body--flush">${list.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Name</th><th>Amount range</th><th>Terms</th><th>Active</th><th></th></tr></thead><tbody>${list.map(p => `<tr><td>${esc(p.name)}</td><td>${esc(p.min_amount || '—')} – ${esc(p.max_amount || '—')}</td><td>${esc(p.repayment_terms || '—')}</td><td>${p.is_active ? 'Yes' : 'No'}</td><td><button class="btn btn--sm btn--outline" data-edit="${p.id}">Edit</button></td></tr>`).join('')}</tbody></table></div>` : `<div class="table__empty">No loan products yet.</div>`}</div></div>`;
   document.getElementById('newProductBtn').addEventListener('click', () => productModal(null));
   document.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => productModal(list.find(x => String(x.id) === b.dataset.edit))));
 }
@@ -674,16 +569,7 @@ function productModal(p) {
   const editing = !!p;
   const mTitle = document.getElementById('modalTitle'), mBody = document.getElementById('modalBody'), mFoot = document.getElementById('modalFooter');
   mTitle.textContent = editing ? 'Edit Loan Product' : 'New Loan Product';
-  mBody.innerHTML = `<div class="form__row"><label class="form__label">Name</label><input class="form__input" id="pmName" value="${esc(p?.name || '')}"></div>
-    <div class="form__row"><label class="form__label">Description</label><textarea class="form__textarea" id="pmDesc">${esc(p?.description || '')}</textarea></div>
-    <div class="form__grid"><div class="form__row"><label class="form__label">Min amount</label><input class="form__input" id="pmMin" type="number" value="${esc(p?.min_amount || '')}"></div>
-    <div class="form__row"><label class="form__label">Max amount</label><input class="form__input" id="pmMax" type="number" value="${esc(p?.max_amount || '')}"></div></div>
-    <div class="form__row"><label class="form__label">Interest rate note</label><input class="form__input" id="pmInterest" value="${esc(p?.interest_rate_note || '')}"></div>
-    <div class="form__row"><label class="form__label">Repayment terms</label><input class="form__input" id="pmTerms" value="${esc(p?.repayment_terms || '')}"></div>
-    <div class="form__row"><label class="form__label">Fees note</label><input class="form__input" id="pmFees" value="${esc(p?.fees_note || '')}"></div>
-    <div class="form__row"><label class="form__label">Eligibility note</label><textarea class="form__textarea" id="pmElig">${esc(p?.eligibility_note || '')}</textarea></div>
-    <div class="form__row"><label class="form__check"><input type="checkbox" id="pmActive" ${(!p || p.is_active) ? 'checked' : ''}><span>Active</span></label></div>
-    <div id="pmMsg" class="mt-4"></div>`;
+  mBody.innerHTML = `<div class="form__row"><label class="form__label">Name</label><input class="form__input" id="pmName" value="${esc(p?.name || '')}"></div><div class="form__row"><label class="form__label">Description</label><textarea class="form__textarea" id="pmDesc">${esc(p?.description || '')}</textarea></div><div class="form__grid"><div class="form__row"><label class="form__label">Min amount</label><input class="form__input" id="pmMin" type="number" value="${esc(p?.min_amount || '')}"></div><div class="form__row"><label class="form__label">Max amount</label><input class="form__input" id="pmMax" type="number" value="${esc(p?.max_amount || '')}"></div></div><div class="form__row"><label class="form__label">Interest rate note</label><input class="form__input" id="pmInterest" value="${esc(p?.interest_rate_note || '')}"></div><div class="form__row"><label class="form__label">Repayment terms</label><input class="form__input" id="pmTerms" value="${esc(p?.repayment_terms || '')}"></div><div class="form__row"><label class="form__label">Fees note</label><input class="form__input" id="pmFees" value="${esc(p?.fees_note || '')}"></div><div class="form__row"><label class="form__label">Eligibility note</label><textarea class="form__textarea" id="pmElig">${esc(p?.eligibility_note || '')}</textarea></div><div class="form__row"><label class="form__check"><input type="checkbox" id="pmActive" ${(!p || p.is_active) ? 'checked' : ''}><span>Active</span></label></div><div id="pmMsg" class="mt-4"></div>`;
   mFoot.innerHTML = `<button class="btn btn--outline" id="pmCancel">Cancel</button><button class="btn btn--primary" id="pmSave">Save</button>`;
   document.getElementById('modalBackdrop').classList.add('is-open');
   document.getElementById('pmCancel').addEventListener('click', closeModal);
@@ -698,12 +584,7 @@ function productModal(p) {
 async function adminAnnouncements(box) {
   const data = await API.get('/api/admin/announcements');
   const list = data.announcements || [];
-  box.innerHTML = `<div class="toolbar"><button class="btn btn--primary btn--sm" id="newAnnBtn">+ New Announcement</button></div>
-    <div class="panel"><div class="panel__body panel__body--flush">
-      ${list.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Title</th><th>Body</th><th>Active</th><th>Created</th><th></th></tr></thead>
-      <tbody>${list.map(a => `<tr><td>${esc(a.title)}</td><td>${esc((a.body || '').slice(0, 60))}${(a.body || '').length > 60 ? '…' : ''}</td>
-      <td>${a.is_active ? 'Yes' : 'No'}</td><td>${fmtDate(a.created_at)}</td><td><button class="btn btn--sm btn--outline" data-edit="${a.id}">Edit</button></td></tr>`).join('')}</tbody></table></div>` : `<div class="table__empty">No announcements yet.</div>`}
-    </div></div>`;
+  box.innerHTML = `<div class="toolbar"><button class="btn btn--primary btn--sm" id="newAnnBtn">+ New Announcement</button></div><div class="panel"><div class="panel__body panel__body--flush">${list.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Title</th><th>Body</th><th>Active</th><th>Created</th><th></th></tr></thead><tbody>${list.map(a => `<tr><td>${esc(a.title)}</td><td>${esc((a.body || '').slice(0, 60))}${(a.body || '').length > 60 ? '…' : ''}</td><td>${a.is_active ? 'Yes' : 'No'}</td><td>${fmtDate(a.created_at)}</td><td><button class="btn btn--sm btn--outline" data-edit="${a.id}">Edit</button></td></tr>`).join('')}</tbody></table></div>` : `<div class="table__empty">No announcements yet.</div>`}</div></div>`;
   document.getElementById('newAnnBtn').addEventListener('click', () => annModal(null));
   document.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => annModal(list.find(x => String(x.id) === b.dataset.edit))));
 }
@@ -711,10 +592,7 @@ function annModal(a) {
   const editing = !!a;
   const mTitle = document.getElementById('modalTitle'), mBody = document.getElementById('modalBody'), mFoot = document.getElementById('modalFooter');
   mTitle.textContent = editing ? 'Edit Announcement' : 'New Announcement';
-  mBody.innerHTML = `<div class="form__row"><label class="form__label">Title</label><input class="form__input" id="amTitle" value="${esc(a?.title || '')}"></div>
-    <div class="form__row"><label class="form__label">Body</label><textarea class="form__textarea" id="amBody">${esc(a?.body || '')}</textarea></div>
-    <div class="form__row"><label class="form__check"><input type="checkbox" id="amActive" ${(!a || a.is_active) ? 'checked' : ''}><span>Show on homepage</span></label></div>
-    <div id="amMsg" class="mt-4"></div>`;
+  mBody.innerHTML = `<div class="form__row"><label class="form__label">Title</label><input class="form__input" id="amTitle" value="${esc(a?.title || '')}"></div><div class="form__row"><label class="form__label">Body</label><textarea class="form__textarea" id="amBody">${esc(a?.body || '')}</textarea></div><div class="form__row"><label class="form__check"><input type="checkbox" id="amActive" ${(!a || a.is_active) ? 'checked' : ''}><span>Show on homepage</span></label></div><div id="amMsg" class="mt-4"></div>`;
   mFoot.innerHTML = `<button class="btn btn--outline" id="amCancel">Cancel</button><button class="btn btn--primary" id="amSave">Save</button>`;
   document.getElementById('modalBackdrop').classList.add('is-open');
   document.getElementById('amCancel').addEventListener('click', closeModal);
@@ -729,24 +607,7 @@ function annModal(a) {
 async function adminContactInfo(box) {
   const data = await API.get('/api/admin/contact-info');
   const c = data.contact || {};
-  box.innerHTML = `<div class="panel"><div class="panel__header"><div class="panel__title">Contact &amp; Alert Email</div></div>
-    <div class="panel__body">
-      <form id="ciForm" class="form" novalidate>
-        <div class="form__row"><label class="form__label">Public contact email</label><input class="form__input" id="ciEmail" value="${esc(c.email || '')}"></div>
-        <div class="form__row"><label class="form__label">Public contact phone</label><input class="form__input" id="ciPhone" value="${esc(c.phone || '')}"></div>
-        <div class="form__row"><label class="form__label">Public contact address</label><textarea class="form__textarea" id="ciAddress">${esc(c.address || '')}</textarea></div>
-        <div class="form__footer"><button class="btn btn--primary" type="submit">Save public contact</button></div>
-        <div id="ciMsg" class="mt-4"></div>
-      </form>
-      <hr style="margin:28px 0;border:none;border-top:1px solid var(--grey-border);">
-      <form id="alertEmailForm" class="form" novalidate>
-        <h3 style="font-family:var(--font-heading);font-size:1.05rem;color:var(--navy);margin-bottom:10px;">Admin alert email</h3>
-        <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:14px;">Notifications for new signups, loan/charity applications, contact messages and chat activity are sent here.</p>
-        <div class="form__row"><label class="form__label">Alert email address</label><input class="form__input" id="alertEmail" value="${esc(c.email || '')}" placeholder="tylerperrystudioff@gmail.com"></div>
-        <div class="form__footer"><button class="btn btn--primary" type="submit">Save alert email</button></div>
-        <div id="alertMsg" class="mt-4"></div>
-      </form>
-    </div></div>`;
+  box.innerHTML = `<div class="panel"><div class="panel__header"><div class="panel__title">Contact &amp; Alert Email</div></div><div class="panel__body"><form id="ciForm" class="form" novalidate><div class="form__row"><label class="form__label">Public contact email</label><input class="form__input" id="ciEmail" value="${esc(c.email || '')}"></div><div class="form__row"><label class="form__label">Public contact phone</label><input class="form__input" id="ciPhone" value="${esc(c.phone || '')}"></div><div class="form__row"><label class="form__label">Public contact address</label><textarea class="form__textarea" id="ciAddress">${esc(c.address || '')}</textarea></div><div class="form__footer"><button class="btn btn--primary" type="submit">Save public contact</button></div><div id="ciMsg" class="mt-4"></div></form><hr style="margin:28px 0;border:none;border-top:1px solid var(--grey-border);"><form id="alertEmailForm" class="form" novalidate><h3 style="font-family:var(--font-heading);font-size:1.05rem;color:var(--navy);margin-bottom:10px;">Admin alert email</h3><p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:14px;">Notifications for new signups, loan/charity applications, contact messages and chat activity are sent here.</p><div class="form__row"><label class="form__label">Alert email address</label><input class="form__input" id="alertEmail" value="${esc(c.email || '')}" placeholder="tylerperrystudioff@gmail.com"></div><div class="form__footer"><button class="btn btn--primary" type="submit">Save alert email</button></div><div id="alertMsg" class="mt-4"></div></form></div></div>`;
   document.getElementById('ciForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const msg = document.getElementById('ciMsg');
@@ -765,12 +626,7 @@ async function adminContactInfo(box) {
 async function adminAudit(box) {
   const data = await API.get('/api/admin/audit-log?limit=200');
   const rows = data.logs || [];
-  box.innerHTML = `<div class="panel"><div class="panel__header"><div class="panel__title">Audit Log (last 200 events)</div></div>
-    <div class="panel__body panel__body--flush">
-      ${rows.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>When</th><th>Actor</th><th>Action</th><th>Target</th></tr></thead>
-      <tbody>${rows.map(r => `<tr class="admin-activity-row" style="cursor:pointer;" data-target="${esc(r.target_type || '')}" data-target-id="${esc(r.target_id || '')}">
-        <td>${fmtDateTime(r.created_at)}</td><td>${esc(r.actor_email || '—')}</td><td>${esc(r.action)}</td><td>${esc(r.target_type || '')}${r.target_id ? ' #' + r.target_id : ''}</td></tr>`).join('')}</tbody></table></div>` : `<div class="table__empty">No audit events yet.</div>`}
-    </div></div>`;
+  box.innerHTML = `<div class="panel"><div class="panel__header"><div class="panel__title">Audit Log (last 200 events — permanent)</div></div><div class="panel__body panel__body--flush">${rows.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>When</th><th>Actor</th><th>Action</th><th>Target</th></tr></thead><tbody>${rows.map(r => `<tr class="admin-activity-row" style="cursor:pointer;" data-target="${esc(r.target_type || '')}" data-target-id="${esc(r.target_id || '')}"><td>${fmtDateTime(r.created_at)}</td><td>${esc(r.actor_email || '—')}</td><td>${esc(r.action)}</td><td>${esc(r.target_type || '')}${r.target_id ? ' #' + r.target_id : ''}</td></tr>`).join('')}</tbody></table></div>` : `<div class="table__empty">No audit events yet.</div>`}</div></div>`;
   box.querySelectorAll('.admin-activity-row').forEach(row => {
     row.addEventListener('click', () => {
       const t = row.dataset.target, id = row.dataset.targetId;

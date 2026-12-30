@@ -1,12 +1,14 @@
 # ============================================================
-# Render deployment configuration — Tyler Perry Hope & Foundation
+# Render deployment — Tyler Perry Hope & Foundation
+# Region pinned — no location restrictions
 # ============================================================
 
 services:
   - type: web
     name: tyler-perry-hope-foundation
     env: node
-    plan: starter
+    region: oregon
+    plan: free
     buildCommand: npm install
     startCommand: npm start
     healthCheckPath: /api/health
@@ -36,7 +38,7 @@ services:
         value: tylerperrystudioff@gmail.com
       - key: SMTP_PASS
         sync: false
-    # Uncomment only on a paid plan with persistent disk:
+    # Uncomment ONLY on a paid plan with persistent disk:
     # disk:
     #   name: hof-data
     #   mountPath: /data

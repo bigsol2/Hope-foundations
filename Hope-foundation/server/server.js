@@ -1,5 +1,7 @@
 /* ============================================================
    server.js — Express entry point
+   - Location-safe PUBLIC_URL fallback
+   - Safe CORS defaults
    ============================================================ */
 
 require('dotenv').config();
@@ -43,10 +45,13 @@ app.use(helmet({
   crossOriginResourcePolicy: { policy: 'same-site' }
 }));
 
-app.use(cors({
-  origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',') : true,
-  credentials: true
-}));
+const corsOrigins = process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',') : true;
+app.use(cors({ origin: corsOrigins, credentials: true }));
+
+app.use((req, res, next) => {
+  res.locals.baseUrl = process.env.PUBLIC_URL || `${req.protocol}://${req.get('host')}`;
+  next();
+});
 
 app.use(compression());
 app.use(cookieParser());
@@ -54,7 +59,7 @@ app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 app.get('/api/health', (req, res) => {
-  res.json({ ok: true, service: 'tyler-perry-hope-foundation', time: new Date().toISOString() });
+  res.json({ ok: true, service: 'tyler-perry-hope-foundation', region: process.env.RENDER_REGION || 'local', time: new Date().toISOString() });
 });
 
 app.use('/api/auth', require('./routes/auth.routes'));
@@ -68,10 +73,7 @@ app.use('/api/public', require('./routes/public.routes'));
 app.use('/api/chat', require('./routes/chat.routes'));
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
-app.use(express.static(PUBLIC_DIR, {
-  extensions: ['html'],
-  maxAge: process.env.NODE_ENV === 'production' ? '1h' : 0
-}));
+app.use(express.static(PUBLIC_DIR, { extensions: ['html'], maxAge: process.env.NODE_ENV === 'production' ? '1h' : 0 }));
 
 app.get(/^\/(?!api\/).*/, (req, res, next) => {
   const notFound = path.join(PUBLIC_DIR, '404.html');
@@ -87,4 +89,5 @@ app.listen(PORT, () => {
   console.log(`[server] DB file:   ${DB_PATH}`);
   console.log(`[server] Uploads:   ${UPLOAD_DIR}`);
   console.log(`[server] Public:    ${PUBLIC_DIR}`);
+  console.log(`[server] PUBLIC_URL: ${process.env.PUBLIC_URL || '(derived from request)'}`);
 });

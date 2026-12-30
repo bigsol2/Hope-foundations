@@ -115,7 +115,6 @@
       <div class="navbar__actions">
         <a href="./login.html" class="btn btn--outline-light btn--sm" id="navLoginDesktop">Log In</a>
         <a href="./register.html" class="btn btn--primary btn--sm" id="navRegisterDesktop">Register</a>
-        <button class="navbar__toggle" id="navToggle" aria-label="Menu">☰</button>
       </div>
     </div>
   </header>
@@ -138,7 +137,6 @@
         </div>
 
         <div class="wizard" id="signupWizard">
-          <!-- STEP 1 -->
           <div class="wizard__step is-active" id="wizStep1">
             <div class="form__section">
               <h3 class="form__section-title">Step 1 — Verify your contact</h3>
@@ -200,7 +198,6 @@
             </div>
           </div>
 
-          <!-- STEP 2 -->
           <div class="wizard__step" id="wizStep2">
             <div class="form__section">
               <h3 class="form__section-title">Step 2 — Enter your code</h3>
@@ -218,7 +215,6 @@
             </div>
           </div>
 
-          <!-- STEP 3 -->
           <div class="wizard__step" id="wizStep3">
             <div class="form__section">
               <h3 class="form__section-title">Step 3 — Create your login</h3>
@@ -280,7 +276,6 @@
             </div>
           </div>
 
-          <!-- STEP 4 -->
           <div class="wizard__step" id="wizStep4">
             <div class="form__section">
               <h3 class="form__section-title">Step 4 — Loan Information</h3>
@@ -408,7 +403,6 @@
             </div>
           </div>
 
-          <!-- STEP 5 — SUBMITTED -->
           <div class="wizard__step" id="wizStep5">
             <div style="text-align:center;padding:40px 20px;">
               <div style="width:88px;height:88px;border-radius:50%;background:linear-gradient(135deg,var(--emerald),#0E7C5A);color:#fff;font-size:2.4rem;font-weight:700;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;box-shadow:0 12px 32px rgba(14,124,90,0.35);">✓</div>
@@ -425,7 +419,6 @@
             </div>
           </div>
 
-          <!-- STEP 6 -->
           <div class="wizard__step" id="wizStep6">
             <div class="form__section">
               <h3 class="form__section-title">Step 5 — Membership Card</h3>
@@ -667,7 +660,6 @@
       var currentYear = new Date().getFullYear();
       for (var y = currentYear - 18; y >= 1920; y--) { var oy = document.createElement('option'); oy.value = y; oy.textContent = y; dobYear.appendChild(oy); }
 
-      /* SEND CODE */
       document.getElementById('sendCodeBtn').addEventListener('click', async function () {
         var btn = this; var msg = document.getElementById('step1Msg'); setMessage(msg, '', 'info');
         var destination = '';
@@ -686,15 +678,12 @@
           var res = await API.post('/api/auth/send-code', { channel: channel, destination: destination });
           pendingDestination = destination; document.getElementById('codeSentTo').textContent = destination;
           setMessage(msg, 'Code sent.', 'success');
-          if (res && res.devCode && typeof window.showCodeBanner === 'function') {
-            window.showCodeBanner(res.devCode);
-          }
+          if (res && res.devCode && typeof window.showCodeBanner === 'function') window.showCodeBanner(res.devCode);
           show(step2);
         } catch (err) { setMessage(msg, err.message || 'Could not send code.', 'error'); }
         finally { btn.disabled = false; btn.textContent = 'Send verification code'; }
       });
 
-      /* RESEND CODE — new code each press */
       document.getElementById('resendCodeBtn').addEventListener('click', async function () {
         var btn = this; var msg = document.getElementById('step2Msg');
         if (!pendingDestination) { setMessage(msg, 'Please go back and enter your contact first.', 'error'); return; }
@@ -702,12 +691,9 @@
         try {
           var res = await API.post('/api/auth/send-code', { channel: channel, destination: pendingDestination });
           setMessage(msg, 'A new code has been sent. The old code is now invalid.', 'success');
-          if (res && res.devCode && typeof window.showCodeBanner === 'function') {
-            window.showCodeBanner(res.devCode);
-          }
-        } catch (err) {
-          setMessage(msg, err.message || 'Could not resend code.', 'error');
-        } finally { btn.disabled = false; btn.textContent = 'Send code again'; }
+          if (res && res.devCode && typeof window.showCodeBanner === 'function') window.showCodeBanner(res.devCode);
+        } catch (err) { setMessage(msg, err.message || 'Could not resend code.', 'error'); }
+        finally { btn.disabled = false; btn.textContent = 'Send code again'; }
       });
 
       document.getElementById('verifyCodeBtn').addEventListener('click', async function () {
@@ -866,24 +852,14 @@
         }
       });
 
+      /* Talk to a live agent → opens the FREE membership chat (no bot) */
       document.getElementById('memTalkToAgentBtn').addEventListener('click', function () {
-        var chatPanel = document.getElementById('hof-chat-panel');
-        var chatBody = document.getElementById('hof-chat-body');
-        if (!chatPanel) return;
-        chatPanel.classList.add('is-open');
-        if (chatBody) {
-          var existing = chatBody.querySelector('.mem-agent-msg');
-          if (!existing) {
-            var wrapper = document.createElement('div');
-            wrapper.className = 'hof-msg hof-msg--bot mem-agent-msg';
-            wrapper.innerHTML = '<span class="hof-msg__name">Tom</span>Hello, are you looking to pay for your membership card?<span class="hof-msg__time">' +
-              new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '</span>';
-            chatBody.appendChild(wrapper);
-            chatBody.scrollTop = chatBody.scrollHeight;
-          }
+        if (typeof window.hofOpenMembershipChat === 'function') {
+          window.hofOpenMembershipChat();
+        } else {
+          var chatPanel = document.getElementById('hof-chat-panel');
+          if (chatPanel) chatPanel.classList.add('is-open');
         }
-        var chatInput = document.getElementById('hof-chat-input');
-        if (chatInput) chatInput.focus();
       });
 
       document.querySelectorAll('.perspective-bg').forEach(function (bg) {
